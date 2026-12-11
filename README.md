@@ -15,13 +15,15 @@ PolyBrik is a community project. It is **not affiliated with, endorsed by or sup
 5. [Building from source](#building-from-source)
 6. [Manual](#manual)
 7. [Brick and Brick Pro](#brick-and-brick-pro)
-8. [Known limitations](#known-limitations)
-9. [Maintenance](#maintenance)
-10. [How this was made](#how-this-was-made)
+8. [KNULLI](#knulli)
+9. [Known limitations](#known-limitations)
+10. [Maintenance](#maintenance)
+11. [How this was made](#how-this-was-made)
 
 ## Status
 
-- Tested on the **TrimUI Brick Pro** running **NextUI**. The plain TrimUI Brick has not been tested on hardware yet; the key map supports it.
+- Tested on the **TrimUI Brick Pro** running **NextUI**. The plain TrimUI Brick has not been tested on hardware under NextUI yet; the key map supports it.
+- Tested on the plain **TrimUI Brick** running **KNULLI** (Scarab, 2026-05-11). See [KNULLI](#knulli).
 - Built as a 32-bit (armhf) static binary with the Tracker Mini firmware flags, so projects, instruments and synth patches use the Tracker Mini formats.
 - Supported: every firmware page, the synth engines the Tracker Mini firmware offers (ACD, FAT, VAP, WTFM, PERC, DIRT and the open source CHIP), stereo samples, sample import, sample editing and the sample editor effects, export and render, projects and patches on the SD card.
 - Not supported: MIDI (USB and DIN), USB audio and USB storage, and audio input (the sample recorder records silence). See [Known limitations](#known-limitations).
@@ -262,12 +264,61 @@ PolyBrik detects the device from NextUI and adapts.
 
 Everything else is the same on both.
 
+## KNULLI
+
+This fork also runs on the plain **TrimUI Brick** under **KNULLI**, as a port. It was tested on KNULLI Scarab (2026-05-11). The binary is the same 32-bit build as on NextUI. Everything in the [Manual](#manual) applies, with the differences listed here.
+
+### Install on KNULLI
+
+1. Copy `PolyBrik.sh` and the `polybrik` folder from the KNULLI zip into `roms/ports` on the SD card.
+2. On the device, open **Main Menu**, **Game Settings**, **Update Gamelists**.
+3. Start **PolyBrik** from **Ports**.
+
+To update, replace `PolyBrik.sh` and the `polybrik` folder. An update does not touch your files.
+
+### What is different on KNULLI
+
+| | NextUI | KNULLI |
+|---|---|---|
+| Your files | `PolyBrik` at the root of the SD card | `saves/polybrik` on the SD card (`/userdata/saves/polybrik` on the device) |
+| Quit | hold Select + Start for about two seconds | hold **Menu + Start** for about two seconds |
+| Logs | NextUI's log folder | `saves/polybrik/Logs/run-NNNNNN.log`, the last 8 runs |
+| CPU speed | the launcher sets the `performance` governor | the launcher leaves the governor alone. For more headroom, set **POWER MODE** to **High Performance** in the port's game options. |
+
+KNULLI uses Select + Start for its own screenshot key, so those two buttons stay Rec and Play. Menu + Start pressed twice within half a second is KNULLI's own way to end a port without saving.
+
+### Audio on KNULLI
+
+On KNULLI the sound card belongs to PipeWire. The 32-bit static binary cannot load PipeWire's ALSA plugin, so the app streams its audio to PipeWire's own player, `pw-cat`, through a pipe. The system volume buttons work as usual.
+
+The default PipeWire period for the stream is 512 frames. Two empty files in `saves/polybrik` change it:
+
+| File | Effect |
+|---|---|
+| `audio-period-256` | less delay. In a 15 second test on the device this period produced 6 PipeWire errors, so expect clicks. |
+| `audio-period-1024` | more delay, more reserve against clicks |
+
+The switch files from [Settings you can switch with files](#settings-you-can-switch-with-files) go into `saves/polybrik` too.
+
+### Build for KNULLI
+
+You need Docker. The scripts run on macOS and Linux.
+
+```sh
+platforms/sdl/knulli/build.sh     # static armhf binary: build-knulli/app/tracker-sdl
+platforms/sdl/knulli/package.sh   # port folder: build-knulli/port, zip: dist/PolyBrik-KNULLI-<commit>.zip
+platforms/sdl/knulli/test.sh      # host tests in a Debian 12 container
+```
+
+`build.sh` uses a Debian 11 container, because Debian 11 ships GCC 10 as its armhf cross compiler. No crosstool-NG toolchain is needed. The dependencies are the same as for NextUI (`platforms/sdl/t32/deps.sh`).
+
 ## Known limitations
 
 - **MIDI** (USB and DIN), **USB audio**, **USB storage** and **audio input** are not supported. The sample recorder runs but records silence.
 - **One highlight at a time:** the Mini lets you hold two screen keys together (two parameters, several mixer tracks, two sample points). The action list selects one entry at a time.
 - Pattern-held shortcuts that use the D-pad (queue and step patterns while holding the Pattern key) are out of reach, because your thumb holds the Fn key on the D-pad. The Pattern entry in the Pattern page's list changes and queues patterns instead.
-- The plain TrimUI Brick has not been tested on hardware yet.
+- The plain TrimUI Brick has not been tested on hardware under NextUI yet.
+- On KNULLI the app froze once during a first session, after a note was entered with a track armed. The cause is not known and the freeze did not happen again. The build now logs where the main loop stands when it stops for 2 seconds (`STALL` lines in the run log).
 - Long names in the screen keys row are shortened to fit (for example "Perf Presets"); the full name is shown in the page above.
 
 ## Maintenance

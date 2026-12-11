@@ -8,6 +8,7 @@ Read this before changing code, whether you are a person or a coding agent. Each
 - `platforms/sdl/`: everything PolyBrik adds (platform layer, key map, display emulator, presenters, pak, tests). New code goes here.
 - `platforms/sdl/PATCHES.md`: every change to `tracker-ce/`, one entry per patch number, with the reason.
 - `platforms/sdl/INPUT-MAP.md`: the key map as designed; `platforms/sdl/InputMap.cpp` (`kBrickBindings`) is the data.
+- `platforms/sdl/knulli/`: the KNULLI port (build, tests, launcher, packaging). See "On the device (KNULLI)".
 
 ## Rules for changing the firmware (`tracker-ce/`)
 
@@ -62,9 +63,25 @@ Read this before changing code, whether you are a person or a coding agent. Each
 - The 64-bit binary needs `LD_LIBRARY_PATH=/usr/trimui/lib:/usr/lib`; the 32-bit binary is static.
 - Do not overwrite a pak's binary while it runs (`ps | grep tracker-sdl`).
 
+## On the device (KNULLI)
+
+- Everything KNULLI-specific is in `platforms/sdl/knulli/`: the build and test containers, `package.sh`, and the launcher `port/PolyBrik.sh`. The binary is the T32 build, started with `--device brick-knulli`.
+- **Build:** `platforms/sdl/knulli/build.sh` (Debian 11 container, GCC 10 armhf, glibc 2.31 static with a kernel floor of 3.2). Debian 11 has left the live mirrors, so the Dockerfile installs from a fixed snapshot.debian.org date. CMake comes from a pinned Kitware release, because the build needs 3.24 (`LINK_GROUP`).
+- **Host tests:** `platforms/sdl/knulli/test.sh` (Debian 12 container). It passes `-include cstring`: the firmware redeclares `memcpy` without `noexcept`, and glibc accepts that only when its own declaration comes first.
+- **Audio:** PipeWire owns the sound card, so `hw:0,0` is busy, and a static binary cannot load the PipeWire ALSA plugin. `io/PipeAudioOut` (`--audio-cmd`) streams raw 44100 Hz stereo int16 to `pw-cat` on its standard input. `pw-cat` reads one PipeWire period per callback and blocks until it has it, so the pipe must hold at least one period. The kernel cannot make a pipe smaller than a page (1024 frames), so `PipeAudioOut` keeps the fill limit itself (`--audio-pipe-frames`, period plus two blocks from the launcher). The player's reads pace the render thread.
+- **Measured on the device:** period 512 with a 768 frame limit ran 105 seconds with synths and no empty-pipe blocks, on the default `schedutil` governor. Period 256 produced 6 PipeWire errors in 15 seconds. Synth render spikes reached 9.4 ms in a 17 minute session.
+- `pw-cat` and `wpctl` need `XDG_RUNTIME_DIR=/var/run`. KNULLI sets it for ports. An SSH session does not.
+- **Input:** the pad is the kernel's "TRIMUI Brick Controller". The static SDL 2.30.8 numbers its buttons from `BTN_SOUTH` up, so the raw indices differ from NextUI, and L2 and R2 are buttons, not axes (`kBrickKnulliSources` in `InputMap.cpp`, confirmed by a press test). `--log-input`, or an empty file `log-input` in the data folder, prints every raw event.
+- **Power chord:** each `BrickDevice` names its two chord inputs. KNULLI takes Select + Start for screenshots, so `brick-knulli` uses Menu + Start. Menu + Start pressed twice within half a second is KNULLI's kill, which ends in SIGKILL.
+- **Display:** the fbdev presenter works unchanged on `/dev/fb0` (1024 x 768, 32 bpp, page flip).
+- **Stall watch (T32):** a thread logs `STALL` with the main thread's pc and lr when the main loop does not run for 2 seconds, and audio statistics once a minute. Map the addresses with `nm` on the unstripped `build-knulli/app/tracker-sdl`.
+- **Launcher:** data in `/userdata/saves/polybrik`, logs numbered by a run counter (the clock is not reliable), `/var/run/battery-saver/polybrik.pause` while the app runs, no governor change. The device's bash aborts when a trap fires inside a command substitution, so the launcher's main body is a function and the app runs as a background child with `wait`.
+- Do not overwrite the port's binary while it runs (`pgrep -x tracker-sdl`).
+- `/userdata` is not ext4: `tar` cannot set owners there (use `--no-same-owner`).
+
 ## Factory content (`platforms/sdl/pak/content/`)
 
-- It travels inside the pak; `launch.sh` applies it once per content version (`content.version`, a hash of names and bytes, stamped as `.factory-content` in the SD folder).
+- It travels inside the pak (on KNULLI, inside the `polybrik` folder); `launch.sh` (on KNULLI, `PolyBrik.sh`) applies it once per content version (`content.version`, a hash of names and bytes, stamped as `.factory-content` in the SD folder).
 - Folders under `content/Samples/` are app-owned and replaced whole on a new version. Everything else (patches, license files) is copied only where missing, because users save their own patches into the same folders.
 
 ## Known traps
