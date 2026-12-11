@@ -1,0 +1,5 @@
+# Host-test container: native build of the desktop variant and the tests in platforms/sdl/tests.
+FROM debian:12
+RUN apt-get update && apt-get install -y --no-install-recommends g++ cmake make libsdl2-dev git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
