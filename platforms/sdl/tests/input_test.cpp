@@ -524,6 +524,53 @@ int main()
         g_log.clear();
     }
 
+    // --- KNULLI device: the same inputs as the plain Brick, each on its own raw source; the power
+    // chord is menu + start, and select + start (KNULLI's screenshot keys) stays Rec and Play
+    {
+        const BrickDevice* plain = InputMap::brickDevice("brick");
+        const BrickDevice* kn = InputMap::brickDevice("brick-knulli");
+        assert(plain && kn && kn->count == plain->count);
+        for (size_t i = 0; i < plain->count; i++)
+            assert(InputMap::joySource(*kn, plain->sources[i].input));
+        for (size_t i = 0; i < kn->count; i++)
+            for (size_t j = 0; j < i; j++)
+                assert(kn->sources[i].kind != kn->sources[j].kind || kn->sources[i].index != kn->sources[j].index ||
+                       kn->sources[i].mask != kn->sources[j].mask);
+
+        g_power.clear();
+        g_log.clear();
+        SdlInput in(buttons, platform);
+        assert(in.setDevice("brick-knulli") && !in.setDevice("nope"));
+        in.onPhysical("menu", true, 1000);
+        in.onPhysical("start", true, 1100);
+        in.pump(1599);
+        assert(g_power.empty() && g_log.empty());
+        in.pump(1600);
+        assert(g_power.size() == 1 && g_power[0] == 1);
+        in.onPhysical("menu", false, 3000);
+        in.onPhysical("start", false, 3000);
+        in.pump(5000);
+        assert(g_power.size() == 2 && g_power[1] == 0 && g_log.empty());
+
+        in.onPhysical("select", true, 6000);
+        in.onPhysical("start", true, 6050);
+        in.pump(7000);
+        in.onPhysical("select", false, 7100);
+        in.onPhysical("start", false, 7100);
+        in.pump(8000);
+        assert(g_power.size() == 2);
+        assert(g_log.find(P("rec")) != std::string::npos && g_log.find(P("play")) != std::string::npos);
+        // menu alone is still the firmware's Menu key, 150 ms late
+        g_log.clear();
+        in.onPhysical("menu", true, 9000);
+        in.pump(9150);
+        in.onPhysical("menu", false, 9400);
+        assert(g_log == P("menu") + R("menu"));
+        printf("knulli device: menu + start is the power chord, select + start is not\n");
+        g_power.clear();
+        g_log.clear();
+    }
+
     SDL_Quit();
     printf("input_test: all checks passed (%zu mini ids, %zu desktop keys)\n",
            InputMap::kMiniKeyCount, InputMap::kDesktopKeyCount);

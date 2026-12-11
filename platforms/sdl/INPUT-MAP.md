@@ -50,7 +50,7 @@ Row 0: four shoulder cells (-1, -10, +10, +1; copy, paste, insert, preview while
 - Plain Brick: Instr and FX1 as keys of their own; A is the cursor column's key, the Pro adds all four on the left stick.
 
 ## Power combination
-Select + Start held 500 ms calls the firmware power callback; the firmware then needs the buttons held another 1.5 s (`TURN_OFF_TIME`, `mtSleep.h:8`) before it saves and exits, about 2 s in all. A Select or Start press reaches the firmware 150 ms late, and not at all when the other joins within that time. Escape has the same hold on the desktop.
+Select + Start held 500 ms calls the firmware power callback; the firmware then needs the buttons held another 1.5 s (`TURN_OFF_TIME`, `mtSleep.h:8`) before it saves and exits, about 2 s in all. A Select or Start press reaches the firmware 150 ms late, and not at all when the other joins within that time. Escape has the same hold on the desktop. On KNULLI (`--device brick-knulli`) the chord is Menu + Start, because KNULLI takes Select + Start for screenshots; Select and Start are then plain Rec and Play, and Menu and Start are the two delayed keys.
 
 ## Device detection
 Both devices have two buttons under the screen: printed L4 / R4 on the Brick Pro, L3 / R3 on the plain Brick (same function, ids `f1` / `f2`). The legend uses each device's print: on the plain Brick its cells and hints say L3 / R3. On the Pro, L3 / R3 are the stick clicks.

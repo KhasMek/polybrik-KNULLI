@@ -65,6 +65,7 @@ struct Options
     const char* audioFile = nullptr;
     const char* audioCmd = nullptr;   // player command fed raw PCM on its standard input (PipeAudioOut)
     int audioPipeFrames = PipeAudioOut::kDefaultPipeFrames;
+    bool logInput = false;            // print every raw joystick event (to fill a device table)
     bool noAudio = false;
     const char* device = nullptr;
     bool noLegend = false;
@@ -76,8 +77,8 @@ void usage(const char* argv0)
     fprintf(stderr,
             "usage: %s --sd DIR [--headless] [--fullscreen] [--scale N | --no-scale] [--quit-after MS] [--log FILE]\n"
             "          [--screenshot PATH] [--screenshot-at MS] [--dump-dl] [--keys SPEC]\n"
-            "          [--audio-file PATH | --audio-cmd CMD [--audio-pipe-frames N] | --no-audio] [--device brick|brickpro]\n"
-            "          [--no-legend]\n"
+            "          [--audio-file PATH | --audio-cmd CMD [--audio-pipe-frames N] | --no-audio] [--device brick|brickpro|brick-knulli]\n"
+            "          [--no-legend] [--log-input]\n"
             "          [--screenshot-strip PATH] [--no-window] [--from-ready] [--sim-clock]\n          [--generic-r4]\n",
             argv0);
     exit(2);
@@ -145,6 +146,8 @@ Options parseArgs(int argc, char** argv)
             o.audioCmd = argv[++i];
         else if (!strcmp(argv[i], "--audio-pipe-frames") && hasValue)
             o.audioPipeFrames = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--log-input"))
+            o.logInput = true;
         else if (!strcmp(argv[i], "--no-audio"))
             o.noAudio = true;
         else if (!strcmp(argv[i], "--device") && hasValue)
@@ -290,12 +293,14 @@ int main(int argc, char** argv)
     if (!input.setDevice(dev))
         usage(argv[0]);
     fprintf(stderr, "input: device %s\n", dev);
+    input.setLogRaw(opt.logInput);
     // The legend lists only inputs the device has (no L3/R3 cells filled on the plain Brick).
     std::vector<BrickBinding> legendRows;
     for (size_t i = 0; i < InputMap::kBrickBindingCount; i++)
         if (InputMap::joySource(input.currentDevice(), InputMap::kBrickBindings[i].input))
             legendRows.push_back(InputMap::kBrickBindings[i]);
     Legend legend;
+    legend.setQuitChord(input.currentDevice().quitHint);
     legend.setStickKeys(InputMap::joySource(input.currentDevice(), "l3") != nullptr);   // no L3 / R3 cells on the plain Brick
     const bool showLegend = !opt.noLegend;
     bool lastMod = false, lastList = false;

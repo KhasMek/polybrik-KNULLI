@@ -52,7 +52,7 @@ const Legend::Page Legend::kPages[] = {
     { "image", "Image" },
 };
 const int Legend::kPageCount = sizeof(Legend::kPages) / sizeof(Legend::kPages[0]);
-static const char* const kIdleHint = "hold Y, A, L4 or Menu to see its shortcuts   R4: action list   Select+Start 2 s: quit";
+static const char* const kIdleHint = "hold Y, A, L4 or Menu to see its shortcuts   R4: action list   ";
 static const char* const kListHint = "List: Left/Right pick, L4 next page, shoulders nudge, Enter runs, R4 closes";
 // Cell names for Mini ids that read badly as they are; every other id shows itself.
 static const struct { const char* id; const char* name; } kNames[] = {
@@ -151,7 +151,7 @@ void Legend::draw(EveEmu& emu, const char* const shoulders[4], const char* const
     char line[256];
     const char* title = pageTitle(pageId);
     const char* hint = listVisible ? kListHint : mod ? mod->hint : kIdleHint;
-    snprintf(line, sizeof(line), "%s%s   %s", title, title[0] ? " page" : "", hint);
+    snprintf(line, sizeof(line), "%s%s   %s%s", title, title[0] ? " page" : "", hint, hint == kIdleHint ? quitHint : "");
     if (plain)   // the hints name the under-screen buttons as the Pro prints them
         for (char* p = line; p[0] && p[1]; p++)
             if ((p[0] == 'L' || p[0] == 'R') && p[1] == '4') p[1] = '3';

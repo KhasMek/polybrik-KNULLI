@@ -182,10 +182,35 @@ static const JoySource kBrickProSources[] = {
     { "wheel_x", JoyKind::Wheel, 3, 0 },
     { "wheel_y", JoyKind::Wheel, 4, 0 },
 };
-const BrickDevice kBrickDevices[] = {
-    { "brick", kBrickSources, sizeof(kBrickSources) / sizeof(kBrickSources[0]) },
-    { "brickpro", kBrickProSources, sizeof(kBrickProSources) / sizeof(kBrickProSources[0]) },
+// The plain Brick on KNULLI: the kernel's own pad driver ("TRIMUI Brick Controller"). Raw indices
+// as the static SDL 2.30.8 numbers its keys (BTN_SOUTH up first): L2 / R2 are buttons, not axes.
+// Every index was confirmed by a press test on a Brick running KNULLI Scarab (2026-05-11).
+static const JoySource kBrickKnulliSources[] = {
+    { "dpad_up", JoyKind::Hat, 0, SDL_HAT_UP },
+    { "dpad_down", JoyKind::Hat, 0, SDL_HAT_DOWN },
+    { "dpad_left", JoyKind::Hat, 0, SDL_HAT_LEFT },
+    { "dpad_right", JoyKind::Hat, 0, SDL_HAT_RIGHT },
+    { "south", JoyKind::Button, 0, 0 },
+    { "east", JoyKind::Button, 1, 0 },
+    { "north", JoyKind::Button, 2, 0 },
+    { "west", JoyKind::Button, 3, 0 },
+    { "l1", JoyKind::Button, 4, 0 },
+    { "r1", JoyKind::Button, 5, 0 },
+    { "l2", JoyKind::Button, 6, 0 },
+    { "r2", JoyKind::Button, 7, 0 },
+    { "select", JoyKind::Button, 8, 0 },
+    { "start", JoyKind::Button, 9, 0 },
+    { "menu", JoyKind::Button, 10, 0 },
+    { "f1", JoyKind::Button, 11, 0 },
+    { "f2", JoyKind::Button, 12, 0 },
 };
+#define SOURCES(t) t, sizeof(t) / sizeof(t[0])
+const BrickDevice kBrickDevices[] = {
+    { "brick", SOURCES(kBrickSources), { "select", "start" }, "Select+Start 2 s: quit" },
+    { "brickpro", SOURCES(kBrickProSources), { "select", "start" }, "Select+Start 2 s: quit" },
+    { "brick-knulli", SOURCES(kBrickKnulliSources), { "menu", "start" }, "Menu+Start 2 s: quit" },
+};
+#undef SOURCES
 const size_t kBrickDeviceCount = sizeof(kBrickDevices) / sizeof(kBrickDevices[0]);
 
 const BrickBinding* brickBinding(const char* input, size_t len)

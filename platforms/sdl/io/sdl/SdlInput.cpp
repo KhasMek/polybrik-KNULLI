@@ -13,8 +13,8 @@ SdlInput::SdlInput(ButtonsImpl& buttons, PlatformImpl& platform)
   : buttons(buttons), platform(platform), device(InputMap::brickDevice("brick")),
     physDown(InputMap::kBrickBindingCount, false), physLatched(InputMap::kBrickBindingCount, -1),
     physPasteShift(InputMap::kBrickBindingCount, false), physDueMs(InputMap::kBrickBindingCount, 0),
-    selRow(InputMap::brickBinding("select") - InputMap::kBrickBindings),
-    staRow(InputMap::brickBinding("start") - InputMap::kBrickBindings),
+    selRow(InputMap::brickBinding(device->chord[0]) - InputMap::kBrickBindings),
+    staRow(InputMap::brickBinding(device->chord[1]) - InputMap::kBrickBindings),
     westRow(InputMap::brickBinding("west") - InputMap::kBrickBindings)
 {
     memset(latched, -1, sizeof(latched));
@@ -56,7 +56,11 @@ bool SdlInput::setDevice(const char* name)
 {
     const BrickDevice* d = InputMap::brickDevice(name);
     if (d)
+    {
         device = d;
+        selRow = (size_t)(InputMap::brickBinding(d->chord[0]) - InputMap::kBrickBindings);
+        staRow = (size_t)(InputMap::brickBinding(d->chord[1]) - InputMap::kBrickBindings);
+    }
     return d != nullptr;
 }
 
@@ -123,8 +127,21 @@ void SdlInput::joyEvent(const SDL_Event& e, uint32_t nowMs)
     if (e.type == SDL_JOYDEVICEADDED)
     {
         if (!joy && (joy = SDL_JoystickOpen(e.jdevice.which)))
+        {
             joyId = SDL_JoystickInstanceID(joy);
+            fprintf(stderr, "input: joystick \"%s\", %d buttons, %d axes, %d hats\n", SDL_JoystickName(joy),
+                    SDL_JoystickNumButtons(joy), SDL_JoystickNumAxes(joy), SDL_JoystickNumHats(joy));
+        }
         return;
+    }
+    if (logRaw)
+    {
+        if (e.type == SDL_JOYBUTTONDOWN || e.type == SDL_JOYBUTTONUP)
+            fprintf(stderr, "raw: button %d %s\n", e.jbutton.button, e.type == SDL_JOYBUTTONDOWN ? "down" : "up");
+        else if (e.type == SDL_JOYHATMOTION)
+            fprintf(stderr, "raw: hat %d value %d\n", e.jhat.hat, e.jhat.value);
+        else if (e.type == SDL_JOYAXISMOTION)
+            fprintf(stderr, "raw: axis %d value %d\n", e.jaxis.axis, e.jaxis.value);
     }
     // jdevice.which, jbutton.which, jhat.which and jaxis.which are all the instance id.
     if (!joy || e.jdevice.which != joyId)

@@ -13,8 +13,9 @@
 class PlatformImpl;
 
 // Desktop keyboard, the Brick pad (INPUT-MAP.md) and scripted keys (--keys)
-// feeding ButtonsImpl. Escape held kPowerHoldMs, or select + start both held that long,
-// is the power button; P requests a screenshot. Select and start presses reach the firmware
+// feeding ButtonsImpl. Escape held kPowerHoldMs, or the device's two chord keys (select + start,
+// on KNULLI menu + start) both held that long, is the power button; P requests a screenshot.
+// Chord key presses reach the firmware
 // kChordDelayMs late (never, when the other one joins within that time), so the chord does
 // not also start Rec and Play; a tap released earlier delivers press and release at once.
 // Pad events arrive only when main passes SDL_INIT_JOYSTICK to SDL_Init; the first joystick
@@ -46,6 +47,7 @@ class SdlInput
     // Physical index map for the pad: "brick" (default) or "brickpro". False and no change
     // when the name is unknown.
     bool setDevice(const char* name);
+    void setLogRaw(bool on) { logRaw = on; }   // --log-input: every raw joystick event to stderr
     // One physical pad input (InputMap::kBrickBindings ids) went down or up. Repeats of
     // the current state are ignored. Every input latches its Mini key at press time and
     // releases that same key; f1 (L4) is the mod key and selects the mod column while held.
@@ -105,7 +107,8 @@ class SdlInput
     std::vector<int8_t> physLatched; // Mini index latched at press, -1 otherwise
     std::vector<bool> physPasteShift; // true while the row's paste chord holds a synthesized Shift
     std::vector<uint32_t> physDueMs; // select/start press held back until this time, 0 = none
-    size_t selRow, staRow;           // kBrickBindings rows of the power chord keys
+    size_t selRow, staRow;           // kBrickBindings rows of the device's power chord keys (BrickDevice::chord)
+    bool logRaw = false;
     size_t westRow;                  // the Shift row, whose Shift a paste release leaves down
     void (*potCb)(uint8_t, int16_t) = nullptr;
     int wheelX = 0, wheelY = 0;      // last right stick axes

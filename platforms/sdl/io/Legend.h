@@ -53,6 +53,8 @@ public:
     static const int kKeyCount = 12;   // the last two are L3 and R3 (Brick Pro sticks)
     // false on the plain Brick: no L3 / R3 cells, the other ten share the row
     void setStickKeys(bool on) { keyCount = on ? kKeyCount : kKeyCount - 2; }
+    // How the idle hint names the quit chord (BrickDevice::quitHint).
+    void setQuitChord(const char* hint) { quitHint = hint; }
     int keyCells() const { return keyCount; }
     // A held modifier and the names it gives the other keys.
     struct Modifier { const char* id; const char* input; const char* hint; };
@@ -72,6 +74,7 @@ public:
 
 private:
     int keyCount = kKeyCount;
+    const char* quitHint = "Select+Start 2 s: quit";
     template <class Row>
     static const char* base(const Row* rows, size_t count, const char* input)
     {

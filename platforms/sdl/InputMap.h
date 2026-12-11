@@ -49,9 +49,13 @@ struct JoySource
 };
 struct BrickDevice
 {
-    const char* name; // "brick" or "brickpro", as the DEVICE environment variable
+    const char* name; // "brick" or "brickpro", as the DEVICE environment variable; "brick-knulli" from the KNULLI launcher
     const JoySource* sources;
     size_t count;
+    // The two inputs that are the power button while both are held (SdlInput), and how the legend
+    // names that chord. KNULLI takes Select + Start for its own screenshot key.
+    const char* chord[2];
+    const char* quitHint;
 };
 
 namespace InputMap
