@@ -26,7 +26,10 @@
 
 #include <SDL.h>
 #ifdef POLYBRIK_T32
+#include <atomic>
 #include <csignal>
+#include <pthread.h>
+#include <thread>
 #include <ucontext.h>
 #include <unistd.h>
 #endif
@@ -34,6 +37,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -89,8 +93,11 @@ void usage(const char* argv0)
 AudioHost* g_audioHost = nullptr;
 std::unique_ptr<IAudioOut> g_audioOut;
 
+std::mutex g_audioOutMutex;   // stopAudio against the stall watch's periodic statistics
+
 void stopAudio()
 {
+    std::lock_guard<std::mutex> lock(g_audioOutMutex);
     if (!g_audioOut)
         return;
     g_audioOut->stop();
@@ -203,6 +210,67 @@ void crashHandler(int sig, siginfo_t* si, void* ctx)
     raise(sig);
 }
 
+// Stall watch: the device has no console, so a frozen screen says nothing about what froze. A
+// thread watches a counter the main loop bumps; after 2 s without a bump it logs the stall, whether
+// audio blocks still advance, and the main thread's pc/lr (map them with nm, as for a crash).
+std::atomic<uint32_t> g_loopBeat{ 0 };
+pthread_t g_mainThread;
+
+void whereHandler(int, siginfo_t*, void* ctx)
+{
+    const mcontext_t& m = static_cast<ucontext_t*>(ctx)->uc_mcontext;
+    char buf[96];
+    int n = snprintf(buf, sizeof buf, "STALL main thread at pc %08lx lr %08lx\n", (unsigned long)m.arm_pc,
+                     (unsigned long)m.arm_lr);
+    if (write(2, buf, (size_t)n) < 0) {}
+}
+
+void stallWatch()
+{
+    uint32_t last = g_loopBeat.load(), silentMs = 0, ticks = 0;
+    uint64_t lastBlocks = 0;
+    for (;;)
+    {
+        usleep(500000);
+        if (++ticks % 120 == 0)   // once a minute: the counters so far, readable while the app runs
+        {
+            std::lock_guard<std::mutex> lock(g_audioOutMutex);
+            if (g_audioOut)
+            {
+                fprintf(stderr, "at %u s: max render %u us; ", ticks / 2, g_audioHost->maxRenderUs());
+                g_audioOut->printStats(stderr);
+            }
+        }
+        const uint32_t beat = g_loopBeat.load();
+        const uint64_t blocks = g_audioHost ? g_audioHost->blocks() : 0;
+        if (beat != last)
+        {
+            if (silentMs >= 2000)
+                fprintf(stderr, "STALL over: main loop ran again after %u ms\n", silentMs);
+            silentMs = 0;
+        }
+        else if ((silentMs += 500) == 2000 || silentMs % 10000 == 0)
+        {
+            fprintf(stderr, "STALL: main loop silent for %u ms; audio %s (%llu blocks)\n", silentMs,
+                    blocks != lastBlocks ? "still running" : "stopped too", (unsigned long long)blocks);
+            pthread_kill(g_mainThread, SIGUSR2);
+            fsync(2);   // the usual way out of a freeze is a hard reboot
+        }
+        last = beat;
+        lastBlocks = blocks;
+    }
+}
+
+void startStallWatch()
+{
+    g_mainThread = pthread_self();
+    struct sigaction sa{};
+    sa.sa_sigaction = whereHandler;
+    sa.sa_flags = SA_SIGINFO | SA_RESTART;
+    sigaction(SIGUSR2, &sa, nullptr);
+    std::thread(stallWatch).detach();
+}
+
 void installCrashHandler()
 {
     struct sigaction sa{};
@@ -313,8 +381,15 @@ int main(int argc, char** argv)
     uint64_t base = t0;
     int lastBrightness = -1;
     bool lastPower = true;
+#ifdef POLYBRIK_T32
+    if (!SimClock::on)
+        startStallWatch();
+#endif
     for (;;)
     {
+#ifdef POLYBRIK_T32
+        g_loopBeat++;
+#endif
         if (SimClock::on)
             SimClock::us = (SimClock::us / 1000u + 1u) * 1000u;
         const uint64_t now = nowMs();
