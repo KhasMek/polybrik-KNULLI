@@ -16,6 +16,9 @@ docker run --rm -v "$ROOT":/src -e HASH="$HASH" -e ORIGIN="$ORIGIN" polybrick-kn
     cp -R platforms/sdl/pak/content "$A/content"
     (cd "$A/content" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 md5sum | md5sum | cut -d" " -f1) > "$A/content.version"
     cp "$K/README.txt" LICENSE "$A/"
+    cp "$K/menu-entry.sh" "$K/gamelist-entry.xml" "$A/"
+    cp platforms/sdl/golden/legend-base.png "$A/menu.png"
+    chmod +x "$A/menu-entry.sh"
     cp licenses/* "$A/licenses/"
     cp tracker-ce/LICENSE "$A/licenses/TrackerCE-LICENSE.txt"
     cp tracker-ce/NOTICE.md "$A/licenses/TrackerCE-NOTICE.md"
@@ -23,6 +26,7 @@ docker run --rm -v "$ROOT":/src -e HASH="$HASH" -e ORIGIN="$ORIGIN" polybrick-kn
     printf "Source: %s\nCommit: %s\nBuild: platforms/sdl/knulli/build.sh, then package.sh\n" "$ORIGIN" "$HASH" > "$A/SOURCE.txt"
     file "$A/tracker-sdl" | grep -q "ELF 32-bit.*ARM.*statically linked.*stripped"
     bash -n "$P/PolyBrik.sh"
+    bash -n "$A/menu-entry.sh"
 '
 mkdir -p "$ROOT/dist"
 ZIP="$ROOT/dist/PolyBrik-KNULLI-$HASH.zip"

@@ -276,6 +276,8 @@ This fork also runs on the plain **TrimUI Brick** under **KNULLI**, as a port. I
 
 To update, replace `PolyBrik.sh` and the `polybrik` folder. An update does not touch your files.
 
+The port is listed as plain "PolyBrik" with no picture. To give it a description and a picture, run `bash /userdata/roms/ports/polybrik/menu-entry.sh` once over SSH. The script adds one entry to `roms/ports/gamelist.xml`, leaves the other entries alone and keeps the old file as `gamelist.xml.polybrik-backup`. This step is optional.
+
 ### What is different on KNULLI
 
 | | NextUI | KNULLI |

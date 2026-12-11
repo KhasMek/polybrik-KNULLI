@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<game>
+	<path>./PolyBrik.sh</path>
+	<name>PolyBrik</name>
+	<desc>The Polyend Tracker Community Edition firmware, built as the Tracker Mini. A music tracker with a sampler and seven synth engines. Hold Menu + Start for two seconds to quit. A community project, not affiliated with Polyend.</desc>
+	<image>./polybrik/menu.png</image>
+	<developer>Polyend, PolyBrik contributors</developer>
+	<genre>Music</genre>
+</game>

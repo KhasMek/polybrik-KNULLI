@@ -49,7 +49,7 @@ Read this before changing code, whether you are a person or a coding agent. Each
 ## Testing
 
 - Host tests: run the binaries in `build-host/tests/` directly (`actionlist_test`, `input_test`, `legend_test`, `canvas_test`, `eve_test`, `fs_test`, `audio_test`, `png_test`).
-- Golden screenshots: `bash platforms/sdl/golden/replay.sh <outdir>` replays every `.keys` script against a fresh copy of `sdcard/` and compares PNGs. Look at every DIFF before storing a new golden.
+- Golden screenshots: `bash platforms/sdl/golden/replay.sh <outdir>` replays every `.keys` script against a fresh copy of `sdcard/` and compares PNGs. Look at every DIFF before storing a new golden. `sdcard/` is not in the repository; an empty folder works. With an empty `sdcard/` in the Debian 12 test container, `file-browser.png` and `sample-editor.png` DIFF at PolyBrik's own commit `c03c5ce` too, so judge a change by comparing against a baseline build's output, not only against the stored PNGs.
 - Useful flags: `--no-window --sim-clock --from-ready` (deterministic, timed from the first settled page), `--keys "200:fn2,900:list"` (Mini ids or `pad.<input>`), `--screenshot`, `--screenshot-strip`, `--device brick|brickpro`.
 - zsh trap: `"$at:list"` expands `:l` as a modifier. Write `"${at}:list"`.
 

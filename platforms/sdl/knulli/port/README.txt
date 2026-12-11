@@ -10,6 +10,12 @@ Install
   3. Optional, for more audio headroom: hold the port's entry, open its game options and set
      POWER MODE to High Performance.
 
+Name and picture in the Ports list (optional)
+  Without this step the port is listed as plain "PolyBrik" with no picture.
+  Over SSH, run once:  bash /userdata/roms/ports/polybrik/menu-entry.sh
+  It adds one entry to roms/ports/gamelist.xml and keeps the old file as a backup.
+  Without SSH, copy the <game> block from polybrik/gamelist-entry.xml into that file by hand.
+
 Your files
   Projects, samples, patches and settings are kept in saves/polybrik on the SD card
   (/userdata/saves/polybrik on the device), never in the polybrik folder. Put your own samples into
