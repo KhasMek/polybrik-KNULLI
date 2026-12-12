@@ -14,6 +14,7 @@
 #   POLYBRIK_ARGS        extra arguments for tracker-sdl
 # Switches (empty files in the data folder): no-scale (screen 1:1), audio-period-256 or
 # audio-period-1024 (less delay or fewer clicks than the default 512), generic-r4 and log-input (debugging).
+# A file extra-args in the data folder: its first line is used as POLYBRIK_ARGS when that is not set (testing).
 
 APP=polybrik
 KEEP_LOGS=8
@@ -111,6 +112,12 @@ main() {
     [ -e "$DATA/generic-r4" ] && args+=(--generic-r4)
     [ -e "$DATA/no-scale" ] && args+=(--no-scale)
     [ -e "$DATA/log-input" ] && args+=(--log-input)   # every raw button event goes to the log
+    # A launch from the Ports list carries no environment of ours, so a test can leave its arguments
+    # in the first line of the file extra-args instead.
+    if [ -z "${POLYBRIK_ARGS:-}" ] && [ -f "$DATA/extra-args" ]; then
+        POLYBRIK_ARGS="$(head -n 1 "$DATA/extra-args")"
+        log "extra-args: $POLYBRIK_ARGS"
+    fi
 
     local rc
     while :; do

@@ -9,6 +9,9 @@ Read this before changing code, whether you are a person or a coding agent. Each
 - `platforms/sdl/PATCHES.md`: every change to `tracker-ce/`, one entry per patch number, with the reason.
 - `platforms/sdl/INPUT-MAP.md`: the key map as designed; `platforms/sdl/InputMap.cpp` (`kBrickBindings`) is the data.
 - `platforms/sdl/knulli/`: the KNULLI port (build, tests, launcher, packaging). See "On the device (KNULLI)".
+- **Do not start the app over SSH while EmulationStation is on screen.** Both then drive the display, the screen flickers between them, and the kernel's display driver can deadlock: the app's main thread blocks for good in `FBIOPAN_DISPLAY` on `lock_fb_info`, the PowerVR display worker blocks on `console_lock`, and only a reboot clears it. Seen once, 150 s into a run, when EmulationStation's screensaver started. Audio keeps running. Start test runs through EmulationStation instead: `curl -X POST http://127.0.0.1:1234/launch -d /userdata/roms/ports/PolyBrik.sh` on the device. Its `/restart` endpoint reboots the whole device.
+- **Test arguments for a menu launch:** put them in the first line of `extra-args` in the data folder; the launcher uses that line as `POLYBRIK_ARGS` when the variable is unset. Delete the file after the app has started.
+- **Soak result (Scarab, `schedutil`, period 512):** one hour of a looping PERC synth pattern, launched through EmulationStation: 1,241,033 blocks, 0 into an empty pipe, max render 4.2 ms, no stall, exit code 0.
 
 ## Rules for changing the firmware (`tracker-ce/`)
 
