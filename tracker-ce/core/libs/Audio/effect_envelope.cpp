@@ -384,6 +384,9 @@ AUDIO_CORE_FLASH void AudioPlayMemory::envelopeNoteOff(void)
     {
         envelopeSwitchPhase(envelopePhaseIdle);
         stop();
+#ifdef PLATFORM_SDL
+        AudioInterrupts(); // patch 46: this return left the audio lock held
+#endif
         return;
     }
 

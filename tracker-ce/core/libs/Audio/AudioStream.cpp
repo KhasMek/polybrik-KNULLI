@@ -261,6 +261,9 @@ void AudioConnection::disconnect(void)
     p = src->destination_list;
     if (p == NULL)
     {
+#ifdef PLATFORM_SDL
+        ENABLE_GLOBAL_INTERRUPTS(); // patch 46: this return left the audio lock held
+#endif
         return;
     }
     else if (p == this)

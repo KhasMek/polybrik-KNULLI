@@ -1,6 +1,7 @@
 // Assert-based self-check of the audio lane: WavWriter, AudioHost interleave/gain/mute,
 // SdlAudioOut carry buffer, and a null-tracker render. Needs no audio device.
 #undef NDEBUG
+#include "Audio.h"
 #include "Tracker.h"
 #include "io/AudioHost.h"
 #include "io/WavAudioOut.h"
@@ -10,6 +11,7 @@
 #include <cassert>
 #include <chrono>
 #include <cmath>
+#include <mutex>
 #include <thread>
 #include <cstdio>
 #include <cstdlib>
@@ -21,6 +23,7 @@
 // glue.cpp
 void muteAudioOutByKey();
 void unmuteAudioOutByKey();
+std::recursive_mutex& audioLock();
 
 namespace
 {
@@ -222,6 +225,37 @@ void testNullTracker()
            host.maxRenderUs(), host.maxLockWaitUs());
 }
 // Same shape as main.cpp's power-off path: a WavAudioOut thread is running when exit() is called,
+// The render thread takes the audio lock for every block. A firmware call that returns with the
+// lock still held by the caller's thread stops all audio for good, and quitting then hangs in the
+// join of the render thread. Checked from a second thread, as the render thread would see it.
+bool audioLockIsFree()
+{
+    bool free = false;
+    std::thread([&] {
+        free = audioLock().try_lock();
+        if (free)
+            audioLock().unlock();
+    }).join();
+    return free;
+}
+
+// A note-off on a voice whose volume envelope is switched off (pass flag set) takes the early
+// return in AudioPlayMemory::envelopeNoteOff.
+void testNoteOffReleasesAudioLock()
+{
+    static AudioPlayMemory voice;
+    assert(audioLockIsFree());
+    voice.envelopeSetPassFlag(0);
+    voice.envelopeNoteOff();
+    assert(audioLockIsFree());
+    voice.envelopeSetPassFlag(1);
+    voice.envelopeNoteOff();
+    const bool free = audioLockIsFree();
+    printf("note-off with the volume envelope off: audio lock %s\n", free ? "free" : "STILL HELD");
+    fflush(stdout);
+    assert(free);
+}
+
 // and an atexit handler registered in main stops it and patches the header. The file is checked
 // from the shell (RIFF size must not be the empty 36).
 AudioHost* g_atexitHost = nullptr;
@@ -241,6 +275,7 @@ int main()
     testMuteAndCodec();
     testCarry();
     testNullTracker();
+    testNoteOffReleasesAudioLock();
 
     static AudioHost atexitHost(nullptr, nullptr);
     const char* path = "/tmp/audio_test_atexit.wav";
