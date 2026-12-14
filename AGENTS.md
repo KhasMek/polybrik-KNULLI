@@ -82,6 +82,13 @@ Read this before changing code, whether you are a person or a coding agent. Each
 - Do not overwrite the port's binary while it runs (`pgrep -x tracker-sdl`).
 - `/userdata` is not ext4: `tar` cannot set owners there (use `--no-same-owner`).
 
+## Releases (KNULLI)
+
+- `.github/workflows/build.yml` runs the host tests, the device build and the packaging on every push to `main` or `knulli` and on pull requests. It runs on an arm64 runner because the build container is arm64.
+- `.github/workflows/release.yml` makes a GitHub release. Versions are `YYYY.MM.R`, with `R` the release number within that month, from 1. Run it by hand from the Actions tab and it computes the next version and creates the tag; or push a tag of that form and the tag is the version. The host tests run first.
+- `VERSION=2026.12.1 platforms/sdl/knulli/package.sh` names the zip after the version and records it in `SOURCE.txt`. Without `VERSION` the zip is named after the commit hash.
+- A release also carries the unstripped binary, to decode the addresses in a `STALL` log line with `addr2line -e`.
+
 ## Factory content (`platforms/sdl/pak/content/`)
 
 - It travels inside the pak (on KNULLI, inside the `polybrik` folder); `launch.sh` (on KNULLI, `PolyBrik.sh`) applies it once per content version (`content.version`, a hash of names and bytes, stamped as `.factory-content` in the SD folder).

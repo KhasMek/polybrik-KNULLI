@@ -1,0 +1,136 @@
+name: Create Release
+
+# Two ways to release:
+#   1. Run by hand from the Actions tab. The version is computed, not typed:
+#      YYYY.MM.R, where R is one more than the highest release tag of this
+#      month (UTC), starting at 1.
+#   2. Push a tag named YYYY.MM.R. The tag is the version.
+# Either way the host tests run first, and a failure stops the release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: 'Mark as pre-release'
+        required: false
+        type: boolean
+        default: false
+  push:
+    tags:
+      - '[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9]*'
+
+permissions:
+  contents: write
+
+# Two releases at once would compute the same version.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # An arm64 runner: the build container is arm64 and runs natively here.
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Compute version
+      id: version
+      run: |
+        if [ "$GITHUB_REF_TYPE" = tag ]; then
+          version="$GITHUB_REF_NAME"
+          if ! echo "$version" | grep -Eq '^[0-9]{4}\.(0[1-9]|1[0-2])\.[1-9][0-9]*$'; then
+            echo "Tag '$version' is not YYYY.MM.R"
+            exit 1
+          fi
+        else
+          prefix=$(date -u +%Y.%m)
+          last=$(git ls-remote --tags --refs origin "refs/tags/${prefix}.*" \
+            | sed 's#.*refs/tags/##' \
+            | grep -E "^${prefix//./\\.}\.[0-9]+$" \
+            | cut -d. -f3 | sort -n | tail -1 || true)
+          version="${prefix}.$(( ${last:-0} + 1 ))"
+        fi
+        echo "Releasing $version"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    - name: Cache dependency downloads
+      uses: actions/cache@v4
+      with:
+        path: build-knulli/dl
+        key: knulli-dl-${{ hashFiles('platforms/sdl/t32/deps.sh') }}
+
+    - name: Run host tests
+      run: platforms/sdl/knulli/test.sh
+
+    - name: Build the device binary
+      run: platforms/sdl/knulli/build.sh
+
+    - name: Package the port
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        platforms/sdl/knulli/package.sh
+        # The unstripped binary decodes the code addresses in a STALL line
+        # of a user's log (addr2line -e).
+        gzip -9 -c build-knulli/app/tracker-sdl > "dist/tracker-sdl-$VERSION.unstripped.gz"
+        ls -lh dist/
+
+    - name: Generate release notes
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        cat > RELEASE_NOTES.md << EOF
+        ## Installation
+
+        1. Download \`PolyBrik-KNULLI-$VERSION.zip\` and extract it
+        2. Copy \`PolyBrik.sh\` and the \`polybrik\` folder into \`roms/ports\` on the SD card
+        3. On the device: Main Menu, Game Settings, Update Gamelists
+        4. Start PolyBrik from Ports
+
+        To update, replace \`PolyBrik.sh\` and the \`polybrik\` folder. Your projects,
+        samples and settings are in \`saves/polybrik\` and are not touched.
+
+        Hold **Menu + Start** for about two seconds to quit.
+
+        ## Requirements
+
+        - TrimUI Brick running KNULLI (tested on Scarab, 2026-05-11)
+        - Nothing else needs installing
+
+        ## About
+
+        The Polyend Tracker Community Edition firmware, built as the Tracker Mini,
+        running as a KNULLI port. Based on [PolyBrik](https://github.com/boorch/polybrik-public)
+        for NextUI by boorch. A community project: not affiliated with, endorsed by
+        or supported by Polyend, TrimUI or KNULLI.
+
+        Free to use and share. It may not be sold. The licences are in the zip
+        under \`polybrik/licenses\`. The binary links alsa-lib and glibc statically
+        (LGPL 2.1); the source and build scripts for this release are in this
+        repository at tag \`$VERSION\`.
+
+        \`tracker-sdl-$VERSION.unstripped.gz\` is the same program with debug symbols,
+        for decoding addresses in a log. It is not needed to run the port.
+        EOF
+        cat RELEASE_NOTES.md
+
+    - name: Create GitHub Release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        VERSION: ${{ steps.version.outputs.version }}
+        PRERELEASE: ${{ inputs.prerelease && '--prerelease' || '' }}
+        # A pushed tag already exists; a manual run creates it on this commit.
+        TAG_ARGS: ${{ github.ref_type == 'tag' && '--verify-tag' || format('--target {0}', github.sha) }}
+      run: |
+        gh release create "$VERSION" \
+          "dist/PolyBrik-KNULLI-$VERSION.zip" \
+          "dist/tracker-sdl-$VERSION.unstripped.gz" \
+          --repo "$GITHUB_REPOSITORY" \
+          --title "PolyBrik KNULLI $VERSION" \
+          --notes-file RELEASE_NOTES.md \
+          --generate-notes \
+          $TAG_ARGS \
+          $PRERELEASE

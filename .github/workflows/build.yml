@@ -1,0 +1,52 @@
+name: Build
+
+# Tests, builds and packages the KNULLI port on every push and pull request,
+# so a break in the tests, the build or the packaging shows up here and not
+# on release day.
+
+on:
+  push:
+    branches: [ main, knulli ]
+  pull_request:
+
+jobs:
+  build:
+    # An arm64 runner: the build container is arm64 and runs natively here.
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # The dependency sources (glibc, alsa-lib, SDL2) are checked against
+    # their SHA-256 by platforms/sdl/t32/deps.sh. The cache only saves the
+    # downloads and keeps a build going when a mirror is down.
+    - name: Cache dependency downloads
+      uses: actions/cache@v4
+      with:
+        path: build-knulli/dl
+        key: knulli-dl-${{ hashFiles('platforms/sdl/t32/deps.sh') }}
+
+    - name: Run host tests
+      run: platforms/sdl/knulli/test.sh
+
+    - name: Build the device binary
+      run: platforms/sdl/knulli/build.sh
+
+    - name: Package the port
+      run: platforms/sdl/knulli/package.sh
+
+    - name: Verify package
+      run: |
+        zip=$(ls dist/PolyBrik-KNULLI-*.zip)
+        unzip -l "$zip" | grep -q ' PolyBrik.sh$'
+        unzip -l "$zip" | grep -q ' polybrik/tracker-sdl$'
+        echo "Build successful!"
+        ls -lh dist/
+
+    - name: Upload package
+      uses: actions/upload-artifact@v4
+      with:
+        name: PolyBrik-KNULLI-${{ github.sha }}
+        path: dist/PolyBrik-KNULLI-*.zip
+        if-no-files-found: error
