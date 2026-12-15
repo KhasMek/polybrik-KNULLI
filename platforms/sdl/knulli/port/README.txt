@@ -19,7 +19,11 @@ Name and picture in the Ports list (optional)
 Your files
   Projects, samples, patches and settings are kept in saves/polybrik on the SD card
   (/userdata/saves/polybrik on the device), never in the polybrik folder. Put your own samples into
-  saves/polybrik/Samples and synth patches into saves/polybrik/Patches/<ENGINE>/.
+  saves/polybrik/Samples and synth patches into saves/polybrik/System/Synths/Patches/<ENGINE>/.
+  Patches you saved with an earlier version under saves/polybrik/Patches are copied there on the
+  first start; the old folder is left as it is.
+  The synth engines are the .psyn files in saves/polybrik/System/Synths. Those, and the fonts and
+  texts in System, belong to the app and are replaced by updates.
   The folder Samples/PolyBrik Factory belongs to the app and is replaced by updates.
 
 Update

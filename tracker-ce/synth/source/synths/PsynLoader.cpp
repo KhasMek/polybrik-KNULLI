@@ -18,6 +18,10 @@
 #include <string>
 #include <vector>
 
+#ifdef PLATFORM_SDL
+#include <sys/mman.h>
+#endif
+
 namespace polysynth
 {
 
@@ -381,9 +385,22 @@ void patchThumbMovwMovt(uint8_t* loc, uint16_t imm16)
     std::memcpy(loc + 2, &hw2, 2);
 }
 
+#ifdef PLATFORM_SDL
+// On Linux the plugin arena must be mapped executable; the heap is not. Plugin code and the
+// plugins' own allocations share the arena, as on the device.
+void* sdlExecutableArena(size_t size)
+{
+    void* p = mmap(nullptr, size, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    return p == MAP_FAILED ? nullptr : p;
+}
+#endif
+
 void syncInstructionCache([[maybe_unused]] void* addr, [[maybe_unused]] size_t size)
 {
-#if defined(__arm__) || defined(__thumb__)
+#ifdef PLATFORM_SDL
+    // The device code below writes Cortex-M7 system registers, which do not exist in a process.
+    __builtin___clear_cache(static_cast<char*>(addr), static_cast<char*>(addr) + size);
+#elif defined(__arm__) || defined(__thumb__)
     asm volatile("dsb 0xf" ::: "memory");
     asm volatile("isb 0xf" ::: "memory");
 
@@ -2058,7 +2075,11 @@ void PsynLoader::scanAndRegister(FileSystem& synthsFs,
 
     if (!s_arena.isInitialized() && largeBuffersAlloc)
     {
+#ifdef PLATFORM_SDL
+        void* poolMem = sdlExecutableArena(kArenaSize);
+#else
         void* poolMem = largeBuffersAlloc(kArenaSize);
+#endif
         if (poolMem != nullptr)
         {
             s_arena.init(poolMem, kArenaSize);
@@ -2199,7 +2220,11 @@ PsynLoader::RescanResult PsynLoader::rescan(FileSystem& synthsFs,
 
     if (!s_arena.isInitialized() && largeBuffersAlloc)
     {
+#ifdef PLATFORM_SDL
+        void* poolMem = sdlExecutableArena(kArenaSize);
+#else
         void* poolMem = largeBuffersAlloc(kArenaSize);
+#endif
         if (poolMem != nullptr)
         {
             s_arena.init(poolMem, kArenaSize);

@@ -50,6 +50,7 @@ const Legend::Page Legend::kPages[] = {
     { "sample_play", "Sample Playback" }, { "sample_edit", "Sample Editor" }, { "sample_rec", "Sample Recorder" },
     { "sample_load", "Sample Loader" }, { "file", "File" }, { "config", "Config" }, { "master", "Master" },
     { "info", "Info" },
+    { "browser", "Browser" },
 };
 const int Legend::kPageCount = sizeof(Legend::kPages) / sizeof(Legend::kPages[0]);
 static const char* const kIdleHint = "hold Y, A, L4 or Menu to see its shortcuts   R4: action list   ";

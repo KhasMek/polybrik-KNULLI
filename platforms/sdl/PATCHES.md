@@ -363,3 +363,19 @@ No `core/` file was edited for these. Both are handled in `platforms/sdl/CMakeLi
 - `FileSystem::createFilesList` lost three parameters and `enListFileFilter_game` is gone; `remount()` is new.
 - The image viewer page is now the info viewer (`PageId.cpp`, `Legend.cpp`).
 
+### patch 50, the .psyn loader on Linux
+- synth/source/synths/PsynLoader.cpp, all under `PLATFORM_SDL`:
+  - The plugin arena is `mmap`ed readable, writable and executable (`sdlExecutableArena`) instead of taken from the firmware's allocator. Plugin code runs from the arena and Linux heap memory is not executable.
+  - `syncInstructionCache` calls `__builtin___clear_cache`. The device code writes Cortex-M7 system control registers at `0xE000EF50` and `0xE000EF70`, which fault in a process.
+- Build: `CMakeLists.txt` compiles the synth host from `tracker-ce/synth/source` with upstream's flags (`-O3 -ffast-math -fsingle-precision-constant`, `PRODUCT_TRACKER_PLUS`), replacing the prebuilt `libPolySynth.a` and `libPolyDSP.a` that 1.1.0 no longer ships.
+- Test: `platforms/sdl/knulli/emu-test.sh`. A standalone loader check is `platforms/sdl/devtests/psynprobe.cpp`.
+
+### patch 34 after 1.1.0, synth patch browser
+- interface/instrumentEditor/SynthEditor.cpp: the `synth_patch_browser` action list and its preview latch are gone with the functions they called. Upstream loads patches through the shared file browser (`cGlobalFileBrowser`), a module of its own, which gets the screen-key mode like any page without a list. `PageId.cpp` names it `browser`. The `synth_params` list stays; its Model text now reads the engine names the plugins register.
+
+### Fonts without CMD_SETFONT2 (no core patch)
+- `cDisplay::bindFonts()` binds a handle with raw BITMAP_HANDLE and BITMAP_SOURCE words. `EveEmu::bindFont` matches that source against the font blocks `fontWrite` stored and registers the metrics, which the legend strip and the ROM font stand-ins need. Without it the legend strip stayed black.
+
+### Golden screenshots
+- All 25 were stored again from the 1.1.0 build. Centred text sits one pixel further right than under 1.0.0, because the firmware now places the glyphs itself; the three legend strip images are unchanged to the byte.
+

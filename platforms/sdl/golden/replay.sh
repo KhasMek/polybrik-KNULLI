@@ -1,5 +1,5 @@
 #!/bin/bash
-# Replays every golden .keys windowless on the simulated clock against a fresh copy of sdcard/ and compares with the stored PNGs.
+# Replays every golden .keys windowless on the simulated clock against a fresh card (tracker-ce/sd-card plus sdcard/) and compares with the stored PNGs.
 # usage: platforms/sdl/golden/replay.sh OUTDIR [BINARY]   (from any directory; BINARY defaults to build-host/tracker-sdl)
 # Prints "same <name>" or "DIFF <name>" per output file; exit status 1 if any differ.
 set -u
@@ -7,7 +7,9 @@ R=$(cd "$(dirname "$0")/../../.." && pwd); OUT=$(mkdir -p "$1" && cd "$1" && pwd
 case $BIN in /*) ;; *) BIN=$PWD/$BIN ;; esac
 status=0
 for k in "$R"/platforms/sdl/golden/*.keys; do
-  W=$(mktemp -d); cp -R "$R/sdcard/" "$W/sdcard"
+  # The card: the firmware's own System folder (1.1.0 reports a card without it as outdated), then sdcard/ if there is one.
+  W=$(mktemp -d); mkdir "$W/sdcard"; cp -R "$R/tracker-ce/sd-card/." "$W/sdcard/"
+  [ ! -d "$R/sdcard" ] || cp -R "$R/sdcard/." "$W/sdcard/"
   args=$(sed -e "s#platforms/sdl/golden/#$OUT/#g" -e "s#sdcard/no-such-dir#$W/no-such-dir#" -e "s#--sd sdcard#--sd $W/sdcard#" "$k")
   (cd "$R" && "$BIN" $args --no-window --sim-clock >/dev/null 2>&1)
   rm -rf "$W"

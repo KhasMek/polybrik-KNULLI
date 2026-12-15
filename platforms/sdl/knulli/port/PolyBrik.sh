@@ -32,8 +32,9 @@ device_state() {
 }
 
 # Factory content shipped in the app folder (content/), applied once per content version:
-# sample packs under content/Samples/ belong to the app and are replaced whole; everything else
-# (patches, licence files) is copied only where no file of that name exists.
+# sample packs under content/Samples/ belong to the app and are replaced whole, and so are the
+# firmware's own files in System (synth plugins, fonts, texts). Everything else (patches, themes,
+# licence files) is copied only where no file of that name exists.
 install_content() {
     [ -d "$APP_DIR/content" ] || return 0
     local want have rel f
@@ -49,9 +50,27 @@ install_content() {
         cp -R "$APP_DIR/content/$rel" "$DATA/$rel"
     done
     (cd "$APP_DIR/content" && find . -type f ! -path './Samples/*') | while IFS= read -r f; do
-        [ -e "$DATA/$f" ] || { mkdir -p "$DATA/$(dirname "$f")"; cp "$APP_DIR/content/$f" "$DATA/$f"; }
+        case "$f" in
+            ./System/Synths/*.psyn|./System/Fonts/*|./System/Text/*|./System/version.txt|./System/info.txt) ;;
+            *) [ ! -e "$DATA/$f" ] || continue ;;
+        esac
+        mkdir -p "$DATA/$(dirname "$f")"; cp "$APP_DIR/content/$f" "$DATA/$f"
     done
     cp "$APP_DIR/content.version" "$DATA/.factory-content"
+}
+
+# Firmware 1.0.0 kept synth patches in Patches/<engine>; 1.1.0 reads System/Synths/Patches/<engine>
+# and does not look in the old place. Copied once, never over an existing file; the old folder stays.
+copy_old_patches() {
+    [ -d "$DATA/Patches" ] && [ ! -e "$DATA/.patches-copied" ] || return 0
+    local f n=0
+    while IFS= read -r f; do
+        [ -e "$DATA/System/Synths/Patches/$f" ] && continue
+        mkdir -p "$DATA/System/Synths/Patches/$(dirname "$f")"
+        cp "$DATA/Patches/$f" "$DATA/System/Synths/Patches/$f" && n=$((n + 1))
+    done < <(cd "$DATA/Patches" && find . -type f -name '*.patch')
+    log "copied $n patches from Patches to System/Synths/Patches"
+    : > "$DATA/.patches-copied"
 }
 
 cleanup() {
@@ -92,6 +111,7 @@ main() {
     device_state
     [ -x "$APP_DIR/tracker-sdl" ] || { log "PROBLEM: $APP_DIR/tracker-sdl is missing or not executable"; exit 1; }
     install_content
+    copy_old_patches
 
     # KNULLI dims the screen and mutes audio after 5 idle minutes unless a *.pause file exists.
     PAUSE=/var/run/battery-saver/$APP.pause

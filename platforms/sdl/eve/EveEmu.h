@@ -84,7 +84,9 @@ private:
     std::vector<uint8_t> ramG, ramDl, ramDlShown, ramCmd;   // ramDl is the list being written
     uint32_t cmdRead = 0, cmdWrite = 0, dlLen = 0, burstBase = 0, burstLen = 0;
     BitmapDesc handles[32]{};                           // persists across DLSTART (fonts set once at boot)
-    FontDesc fonts[32]{};                               // metric blocks from CMD_SETFONT2
+    FontDesc fonts[32]{};                               // metric blocks from CMD_SETFONT2 or bindFont
+    std::vector<uint32_t> fontBlocks;                   // RAM_G addresses fontWrite put a metric block at
+    void bindFont(int handle, uint32_t source);         // a list pointed a handle at an uploaded font
     std::vector<uint8_t> romTable;                      // 16 metric blocks (handles 16..31), built on first read
     int romFont[3] = { -1, -1, -1 };                    // resolved substitutes for ROM fonts 27..29
     double M[6] = { 1, 0, 0, 0, 1, 0 };                 // coprocessor matrix, bitmap -> screen, [a b c; d e f]

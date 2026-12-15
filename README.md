@@ -45,9 +45,9 @@ PolyBrik combines code and content under several licenses. In short: **PolyBrik 
 |---|---|---|
 | Tracker CE firmware (`tracker-ce/`) | Polyend Tracker Community Edition License: MIT, with a Wholesale Commercial Clone Restriction (`tracker-ce/LICENSE`) | You may use, copy and modify it. You may not sell the Tracker application or a port of it as a whole, sell firmware builds, or use Polyend's trademarks in a commercial product. Making and selling **music** with it is expressly allowed. |
 | PolyBrik platform code (`platforms/sdl/`) | Same license as Tracker CE (`tracker-ce/LICENSE`) | As above. |
-| Polyend synth and DSP libraries (`tracker-ce/synth/lib/libPolySynth.a`, `libPolyDSP.a`) | Polyend Precompiled Synthesizer & DSP Library License (`tracker-ce/synth/lib/LICENSE-PROPRIETARY.txt`) | Free to use and redistribute unmodified in free, non-commercial projects. No fee may be charged for builds that contain them. They may not be decompiled. |
+| Polyend factory synth plugins (`tracker-ce/synth/prebuilt/*.psyn`) | Polyend Precompiled Factory Synthesizer Plugins License (`tracker-ce/synth/prebuilt/LICENSE-PROPRIETARY.txt`) | Free to use and redistribute unmodified in free, non-commercial projects. No fee may be charged for builds that contain them. They may not be decompiled. |
 | PolyBrik Factory samples (`Samples/PolyBrik Factory`) | PolyBrik Factory Samples License (`Samples/PolyBrik Factory/LICENSE.txt`) | Use them in your music, commercial or not, with no credit required. Share the pack for free, unchanged. Do not sell or repackage the samples. |
-| OpenTracker preset pack (`Patches/<ENGINE>/OT ...`) | Apache License 2.0 (`Patches/OpenTracker-LICENSE.txt`) | Free to use, change and share, commercially too, keeping the license and the credit. |
+| OpenTracker preset pack (`System/Synths/Patches/<ENGINE>/OT ...`) | Apache License 2.0 (`System/Synths/Patches/OpenTracker-LICENSE.txt`) | Free to use, change and share, commercially too, keeping the license and the credit. |
 | Third-party components in the firmware | Their own licenses, listed in `tracker-ce/NOTICE.md` | |
 | SDL 2.30.8 (statically linked) | zlib license (`licenses/SDL2-zlib.txt`) | |
 | alsa-lib 1.1.9 (statically linked) | GNU LGPL 2.1 (`licenses/LGPL-2.1.txt`) | See the note below. |

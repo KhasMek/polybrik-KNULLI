@@ -22,7 +22,7 @@ Read this before changing code, whether you are a person or a coding agent. Each
 
 ## Licenses (read `README.md`, section Licenses)
 
-- `tracker-ce/synth/lib/libPolySynth.a` and `libPolyDSP.a` are proprietary. Never modify, disassemble or inspect their contents. Symbol tables (`nm`, `readelf -A`, `ar t`) are fine. Builds that contain them must stay free.
+- The seven factory synth plugins in `tracker-ce/synth/prebuilt/*.psyn` are proprietary. Ship them unmodified; never patch, disassemble or decompile them. Reading the 128-byte header is fine. Builds that contain them must stay free. The synth host that loads them (`tracker-ce/synth/source`) is open source since firmware 1.1.0 and is built from source.
 - The Tracker CE license forbids selling the application or a port of it. Keep forks free.
 - The 32-bit binary links alsa-lib and glibc statically (LGPL 2.1): keep the full source and build scripts public.
 
@@ -52,9 +52,10 @@ Read this before changing code, whether you are a person or a coding agent. Each
 ## Testing
 
 - Host tests: run the binaries in `build-host/tests/` directly (`actionlist_test`, `input_test`, `legend_test`, `canvas_test`, `eve_test`, `fs_test`, `audio_test`, `png_test`).
-- Golden screenshots: `bash platforms/sdl/golden/replay.sh <outdir>` replays every `.keys` script against a fresh copy of `sdcard/` and compares PNGs. Look at every DIFF before storing a new golden. `sdcard/` is not in the repository; an empty folder works. With an empty `sdcard/` in the Debian 12 test container, `file-browser.png` and `sample-editor.png` DIFF at PolyBrik's own commit `c03c5ce` too, so judge a change by comparing against a baseline build's output, not only against the stored PNGs.
+- Golden screenshots: `bash platforms/sdl/golden/replay.sh <outdir>` replays every `.keys` script against a fresh card and compares PNGs. The card is `tracker-ce/sd-card` (firmware 1.1.0 shows "SD /System/ content outdated" over every page without it) plus `sdcard/` if that folder exists; `sdcard/` is not in the repository and the stored PNGs were made without one, in the Debian 12 test container. Look at every DIFF before storing a new goldens.
 - Useful flags: `--no-window --sim-clock --from-ready` (deterministic, timed from the first settled page), `--keys "200:fn2,900:list"` (Mini ids or `pad.<input>`), `--screenshot`, `--screenshot-strip`, `--device brick|brickpro`.
 - zsh trap: `"$at:list"` expands `:l` as a modifier. Write `"${at}:list"`.
+- `platforms/sdl/knulli/emu-test.sh` runs the Brick's 32-bit binary under qemu-user in the test container: it picks a synth engine, enters notes, plays, and checks the recorded audio. It is the only test of the synth host and the `.psyn` loader that needs no Brick (the desktop variant has no synths). Under qemu-user a 32-bit `readdir()` on the container's own filesystem returns nothing, so keep the card on `/dev/shm`; on the Brick itself listing works.
 
 ## On the device (NextUI)
 
@@ -93,6 +94,7 @@ Read this before changing code, whether you are a person or a coding agent. Each
 
 - It travels inside the pak (on KNULLI, inside the `polybrik` folder); `launch.sh` (on KNULLI, `PolyBrik.sh`) applies it once per content version (`content.version`, a hash of names and bytes, stamped as `.factory-content` in the SD folder).
 - Folders under `content/Samples/` are app-owned and replaced whole on a new version. Everything else (patches, license files) is copied only where missing, because users save their own patches into the same folders.
+- KNULLI, firmware 1.1.0: `package.sh` builds the content in the card layout 1.1.0 expects. `tracker-ce/sd-card/System` becomes `content/System`, the `.psyn` plugins go to `System/Synths/`, and `pak/content/Patches` goes to `System/Synths/Patches/`. The launcher replaces the plugins, fonts, texts and `version.txt` on every content version, copies patches and themes only where missing, and copies a 1.0.0 user's `Patches/` into the new place once.
 
 ## Known traps
 

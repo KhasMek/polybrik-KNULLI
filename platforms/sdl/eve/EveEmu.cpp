@@ -144,6 +144,25 @@ void EveEmu::fontWrite(uint32_t addr, const uint8_t* p, uint32_t n)
     const uint32_t glyphs = addr + 148;
     d[144] = (uint8_t)glyphs; d[145] = (uint8_t)(glyphs >> 8); d[146] = (uint8_t)(glyphs >> 16); d[147] = (uint8_t)(glyphs >> 24);
     memcpy(d + 148, p + 148, n - 148);
+    if (std::find(fontBlocks.begin(), fontBlocks.end(), addr) == fontBlocks.end()) fontBlocks.push_back(addr);
+}
+
+// Since firmware 1.1.0 there is no CMD_SETFONT2: cDisplay::bindFonts() shows one list that sets
+// BITMAP_HANDLE and a BITMAP_SOURCE moved back by the glyphs the font leaves out at its start.
+// A source that matches an uploaded font registers that font's metrics for the handle, which
+// the legend strip and the ROM font stand-ins read.
+void EveEmu::bindFont(int handle, uint32_t source)
+{
+    for (uint32_t addr : fontBlocks) {
+        const uint8_t* block = mem(addr, 148);
+        if (!block) continue;
+        const FontDesc f = parseMetricBlock(block);
+        uint32_t first = 0;
+        while (first < 127 && !f.widths[first]) first++;
+        if (((f.pointer - first * f.stride * f.height) & 0x3FFFFFu) != source) continue;
+        fonts[handle & 31] = f;
+        return;
+    }
 }
 
 uint32_t EveEmu::ring32(uint32_t off) const
@@ -608,7 +627,7 @@ void EveEmu::rasterise(const uint32_t* words, size_t n, GfxState& st)
         BitmapDesc& h = handles[st.handle];
         switch (w >> 24) {
             case 0: return;   // DISPLAY
-            case 1: h.source = w & 0x3FFFFF; break;
+            case 1: h.source = w & 0x3FFFFF; bindFont(st.handle, h.source); break;
             case 2: st.clearRgb = w & 0xFFFFFF; break;
             case 4: st.rgb = w & 0xFFFFFF; break;
             case 5: st.handle = w & 31; break;
