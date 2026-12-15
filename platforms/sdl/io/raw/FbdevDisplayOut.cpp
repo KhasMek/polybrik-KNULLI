@@ -97,6 +97,42 @@ void FbdevDisplayOut::flip()
     back ^= 1;
 }
 
+namespace
+{
+// a moved w/256 of the way to b, per channel; alpha stays opaque.
+inline uint32_t mix(uint32_t a, uint32_t b, uint32_t w)
+{
+    const uint32_t rb = (((a & 0xFF00FFu) * (256 - w) + (b & 0xFF00FFu) * w) >> 8) & 0xFF00FFu;
+    const uint32_t g = (((a & 0x00FF00u) * (256 - w) + (b & 0x00FF00u) * w) >> 8) & 0x00FF00u;
+    return 0xFF000000u | rb | g;
+}
+
+// For destination pixel i of n over m source pixels: the first source pixel it covers and how much
+// of its area (0..256) lies on the next one.
+void areaLut(int n, int m, std::vector<int>& first, std::vector<uint16_t>& weight)
+{
+    first.resize(n);
+    weight.resize(n);
+    for (int i = 0; i < n; i++)
+    {
+        const long long a = (long long)i * m, b = (long long)(i + 1) * m;   // covered interval, in 1/n source pixels
+        const int s0 = (int)(a / n);
+        const long long edge = (long long)(s0 + 1) * n;
+        first[i] = s0;
+        weight[i] = (b > edge && s0 + 1 < m) ? (uint16_t)((b - edge) * 256 / (b - a)) : 0;
+    }
+}
+}   // namespace
+
+void FbdevDisplayOut::stretchRow(const uint32_t* s, int cw, uint32_t* out) const
+{
+    for (int x = 0; x < xres; x++)
+    {
+        const int x0 = xlut[x];
+        out[x] = xw[x] ? mix(s[x0], s[x0 + 1], xw[x]) : s[x0];
+    }
+}
+
 void FbdevDisplayOut::present(const Canvas& canvas)
 {
     uint32_t* dst = page(back);
@@ -107,8 +143,9 @@ void FbdevDisplayOut::present(const Canvas& canvas)
         return;
     }
     const int cw = canvas.width(), ch = canvas.height();
-    if ((int)xlut.size() != xres || (xres && xlut[xres - 1] >= cw))
+    if ((unscaled || !smooth) && ((int)xlut.size() != xres || !xw.empty() || (xres && xlut[xres - 1] >= cw)))
     {
+        xw.clear();   // the table below is the nearest neighbour one
         xlut.resize(xres);
         const int xoff = (xres - cw) / 2;   // unscaled: centred; -1 marks a black column
         for (int x = 0; x < xres; x++)
@@ -130,8 +167,49 @@ void FbdevDisplayOut::present(const Canvas& canvas)
         canvasY = wantY;
         stripDirty = true;
     }
+    if (!unscaled && smooth)
+    {
+        if ((int)xw.size() != xres || (int)ysrc.size() != canvasH)
+        {
+            areaLut(xres, cw, xlut, xw);
+            areaLut(canvasH, ch, ysrc, yw);
+            hrow[0].resize(xres);
+            hrow[1].resize(xres);
+        }
+        hrowSrc[0] = hrowSrc[1] = -1;
+        for (int y = 0; y < canvasH; y++)
+        {
+            uint32_t* row = &frame[(size_t)(canvasY + y) * xres];
+            const int need[2] = { ysrc[y], yw[y] ? ysrc[y] + 1 : -1 };
+            int at[2] = { -1, -1 };
+            for (int k = 0; k < 2; k++)
+                for (int b = 0; b < 2; b++)
+                    if (need[k] >= 0 && hrowSrc[b] == need[k]) at[k] = b;
+            for (int k = 0; k < 2; k++)
+            {
+                if (need[k] < 0 || at[k] >= 0) continue;
+                const int b = (at[1 - k] == 0) ? 1 : 0;   // the buffer the other row is not using
+                stretchRow(src + (size_t)need[k] * cw, cw, hrow[b].data());
+                hrowSrc[b] = need[k];
+                at[k] = b;
+            }
+            const uint32_t* r0 = hrow[at[0]].data();
+            if (need[1] < 0)
+                for (int x = 0; x < xres; x++) row[x] = direct ? r0[x] : pack(r0[x], lut, roff, goff, boff, toff);
+            else
+            {
+                const uint32_t* r1 = hrow[at[1]].data();
+                const uint32_t w = yw[y];
+                for (int x = 0; x < xres; x++)
+                {
+                    const uint32_t c = r0[x] == r1[x] ? r0[x] : mix(r0[x], r1[x], w);
+                    row[x] = direct ? c : pack(c, lut, roff, goff, boff, toff);
+                }
+            }
+        }
+    }
     int lastSy = -1;
-    for (int y = 0; y < canvasH; y++)
+    for (int y = 0; (unscaled || !smooth) && y < canvasH; y++)
     {
         uint32_t* row = &frame[(size_t)(canvasY + y) * xres];
         const int sy = y * ch / canvasH;

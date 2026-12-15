@@ -1,5 +1,8 @@
 # Host-test container: native build of the desktop variant and the tests in platforms/sdl/tests.
+# Also: qemu-user for emu-test.sh (the 32-bit Brick binary without a Brick), and the bare-metal ARM
+# compiler that builds the CHIP synth plugin (build.sh).
 FROM debian:12
 RUN apt-get update && apt-get install -y --no-install-recommends g++ cmake make libsdl2-dev git ca-certificates \
+        python3 qemu-user-static gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /src

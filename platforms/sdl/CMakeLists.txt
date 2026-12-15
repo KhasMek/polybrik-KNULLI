@@ -216,10 +216,11 @@ target_compile_options(tracker-sdl PRIVATE
     ${TCE_COMMON_FLAGS} -fno-rtti -fno-exceptions -Werror=return-type)
 if(POLYBRIK_T32)
     # RESCAN group: the synth host calls back into core (registry.cpp's registerInstrumentTypes).
+    # --no-warn-mismatch: our objects use short enums, the static SDL and alsa-lib do not.
     target_compile_definitions(tracker-sdl PRIVATE POLYBRIK_FBDEV POLYBRIK_T32)
     target_link_libraries(tracker-sdl PRIVATE "$<LINK_GROUP:RESCAN,tracker_core,PolySynth>"
         SDL2::SDL2 Threads::Threads)
-    target_link_options(tracker-sdl PRIVATE -Wl,-z,noexecstack -Wl,--gc-sections)
+    target_link_options(tracker-sdl PRIVATE -Wl,--no-warn-mismatch -Wl,-z,noexecstack -Wl,--gc-sections)
 else()
     target_link_libraries(tracker-sdl PRIVATE tracker_core SDL2::SDL2 Threads::Threads)
 endif()

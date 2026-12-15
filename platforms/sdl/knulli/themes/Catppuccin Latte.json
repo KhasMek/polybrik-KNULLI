@@ -1,0 +1,235 @@
+{
+  "name": "Catppuccin Latte",
+  "base": "Original",
+  "background": "#eff1f5",
+  "topBar": {
+    "text": "#4c4f69",
+    "frame": "#bcc0cc",
+    "text2": "#df8e1d",
+    "background": "#e6e9ef"
+  },
+  "songTimer": {
+    "text": "#4c4f69",
+    "frame": "#bcc0cc",
+    "text2": "#df8e1d",
+    "background": "#dce0e8"
+  },
+  "labels": {
+    "active": {
+      "text": "#4c4f69",
+      "background": "#ccd0da",
+      "frame": "#bcc0cc",
+      "text2": "#df8e1d"
+    },
+    "inactive": {
+      "text": "#7c7f93",
+      "background": "#eff1f5",
+      "frame": "#ccd0da",
+      "text2": "#7c7f93"
+    },
+    "activeButton": {
+      "text": "#4c4f69",
+      "background": "#ccd0da",
+      "frame": "#40a02b",
+      "text2": "#4c4f69"
+    },
+    "inactiveButton": {
+      "text": "#7c7f93",
+      "background": "#eff1f5",
+      "frame": "#e64553",
+      "text2": "#7c7f93"
+    },
+    "highlightedButton": {
+      "text": "#eff1f5",
+      "background": "#8839ef",
+      "frame": "#8839ef",
+      "text2": "#eff1f5"
+    },
+    "redButton": {
+      "text": "#eff1f5",
+      "background": "#d20f39",
+      "frame": "#d20f39",
+      "text2": "#eff1f5"
+    }
+  },
+  "moreButton": {
+    "text": "#4c4f69",
+    "background": "#ccd0da",
+    "activeDot": "#8839ef",
+    "inactiveDot": "#acb0be"
+  },
+  "keyboard": {
+    "keyBackground": "#e6e9ef",
+    "text": "#4c4f69",
+    "activeKey": "#acb0be"
+  },
+  "editBox": {
+    "text": "#4c4f69",
+    "boxBackground": "#dce0e8",
+    "frame": "#1e66f5"
+  },
+  "bottomButtons": {
+    "text": "#5c5f77",
+    "background": "#e6e9ef",
+    "frame": "#bcc0cc"
+  },
+  "patternTracker": {
+    "trackName": "#6c6f85",
+    "background": "#eff1f5",
+    "note": "#1e66f5",
+    "instrument": "#df8e1d",
+    "fx1": "#8839ef",
+    "fx2": "#179299",
+    "inactiveNote": "#9bb9f5",
+    "inactiveInstrument": "#e9c99f",
+    "inactiveFx1": "#c6a7f3",
+    "inactiveFx2": "#99cbd0",
+    "selection": "#9ca0b0",
+    "gridDivider": "#e6e9ef",
+    "inactiveTrack": "#dce0e8",
+    "playhead": "#fe640b",
+    "selectionText": "#4c4f69",
+    "verticalDivider": "#ccd0da",
+    "stepNumber": "#8c8fa1",
+    "greenMode": "#40a02b",
+    "unfocusedTrack": "#e6e9ef",
+    "activeTrack": "#eff1f5",
+    "trackEnd": "#fe640b"
+  },
+  "songPlayer": {
+    "text": "#4c4f69",
+    "activeBlock": "#8839ef",
+    "scrollbar": "#acb0be",
+    "background": "#e6e9ef",
+    "inactiveText": "#8c8fa1",
+    "editMode": "#40a02b",
+    "scrollbarBackground": "#dce0e8",
+    "playhead": "#40a02b",
+    "emptyTrack": "#dce0e8",
+    "playheadActive": "#40a02b"
+  },
+  "waveform": {
+    "audio": "#4c4f69",
+    "background": "#dce0e8",
+    "progress": {
+      "text": "#4c4f69",
+      "cursor": "#fe640b"
+    },
+    "sliceMarker": "#fe640b",
+    "activeSlice": "#acb0be",
+    "slicePlayhead": "#40a02b"
+  },
+  "frames": {
+    "active": "#8839ef",
+    "inactive": "#bcc0cc",
+    "green": "#40a02b"
+  },
+  "popups": {
+    "stepTitle": {
+      "text": "#eff1f5",
+      "background": "#8839ef",
+      "frame": "#8839ef"
+    },
+    "stepList": {
+      "frameNormal": "#bcc0cc",
+      "frameSelect": "#8839ef",
+      "scrollbar": "#acb0be",
+      "background": "#e6e9ef",
+      "textNormal": "#4c4f69",
+      "textSelect": "#4c4f69",
+      "scrollbarTrack": "#dce0e8"
+    },
+    "note": {
+      "padBackground": "#e6e9ef",
+      "padText": "#4c4f69",
+      "selectionFrame": "#8839ef"
+    },
+    "noteKeyboard": {
+      "text": "#4c4f69",
+      "background": "#eff1f5",
+      "activeText": "#df8e1d"
+    },
+    "dialog": {
+      "text": "#4c4f69",
+      "background": "#ccd0da",
+      "frame": "#8839ef"
+    }
+  },
+  "bars": {
+    "active": {
+      "primary": "#8839ef",
+      "container": "#e6e9ef",
+      "background": "#ccd0da"
+    },
+    "sampleLoaderNormal": {
+      "primary": "#4c4f69",
+      "container": "#e6e9ef",
+      "background": "#ccd0da"
+    }
+  },
+  "lists": {
+    "active": {
+      "frameNormal": "#bcc0cc",
+      "frameSelect": "#8839ef",
+      "scrollbar": "#acb0be",
+      "background": "#e6e9ef",
+      "textNormal": "#4c4f69",
+      "textSelect": "#4c4f69",
+      "scrollbarTrack": "#dce0e8"
+    },
+    "inactive": {
+      "frameNormal": "#bcc0cc",
+      "frameSelect": "#acb0be",
+      "scrollbar": "#acb0be",
+      "background": "#e6e9ef",
+      "textNormal": "#4c4f69",
+      "textSelect": "#4c4f69",
+      "scrollbarTrack": "#dce0e8"
+    },
+    "projectActive": {
+      "frameNormal": "#bcc0cc",
+      "frameSelect": "#8839ef",
+      "scrollbar": "#acb0be",
+      "background": "#e6e9ef",
+      "textNormal": "#4c4f69",
+      "textSelect": "#4c4f69",
+      "scrollbarTrack": "#dce0e8"
+    },
+    "sampleLoader": {
+      "frameNormal": "#bcc0cc",
+      "frameSelect": "#8839ef",
+      "scrollbar": "#acb0be",
+      "background": "#e6e9ef",
+      "textNormal": "#4c4f69",
+      "textSelect": "#4c4f69",
+      "scrollbarTrack": "#dce0e8"
+    },
+    "sampleLoaderInactive": {
+      "frameNormal": "#bcc0cc",
+      "frameSelect": "#acb0be",
+      "scrollbar": "#acb0be",
+      "background": "#e6e9ef",
+      "textNormal": "#4c4f69",
+      "textSelect": "#4c4f69",
+      "scrollbarTrack": "#dce0e8"
+    }
+  },
+  "accents": {
+    "white": "#4c4f69",
+    "red": "#d20f39",
+    "orange": "#fe640b",
+    "yellow": "#df8e1d",
+    "green": "#40a02b",
+    "cyan": "#04a5e5",
+    "grey": "#8c8fa1"
+  },
+  "miniMenu": {
+    "text": "#4c4f69",
+    "boxBackground": "#ccd0da",
+    "selectedBox": "#bcc0cc",
+    "background": "#eff1f5",
+    "frame": "#8839ef",
+    "inactiveDot": "#acb0be",
+    "activeDot": "#8839ef"
+  }
+}

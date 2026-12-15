@@ -25,7 +25,7 @@ PolyBrik is a community project. It is **not affiliated with, endorsed by or sup
 - Tested on the **TrimUI Brick Pro** running **NextUI**. The plain TrimUI Brick has not been tested on hardware under NextUI yet; the key map supports it.
 - Tested on the plain **TrimUI Brick** running **KNULLI** (Scarab, 2026-05-11). See [KNULLI](#knulli).
 - Built as a 32-bit (armhf) static binary with the Tracker Mini firmware flags, so projects, instruments and synth patches use the Tracker Mini formats.
-- Supported: every firmware page, the synth engines the Tracker Mini firmware offers (ACD, FAT, VAP, WTFM, PERC, DIRT and the open source CHIP), stereo samples, sample import, sample editing and the sample editor effects, export and render, projects and patches on the SD card.
+- Supported: every firmware page, the synth engines the Tracker Mini firmware offers (ACD, FAT, VAP, WTFM, PERC, DIRT, PHZ and the open source CHIP), stereo samples, sample import, sample editing and the sample editor effects, export and render, projects and patches on the SD card.
 - Not supported: MIDI (USB and DIN), USB audio and USB storage, and audio input (the sample recorder records silence). See [Known limitations](#known-limitations).
 
 ## Credits and upstream
@@ -48,6 +48,8 @@ PolyBrik combines code and content under several licenses. In short: **PolyBrik 
 | Polyend factory synth plugins (`tracker-ce/synth/prebuilt/*.psyn`) | Polyend Precompiled Factory Synthesizer Plugins License (`tracker-ce/synth/prebuilt/LICENSE-PROPRIETARY.txt`) | Free to use and redistribute unmodified in free, non-commercial projects. No fee may be charged for builds that contain them. They may not be decompiled. |
 | PolyBrik Factory samples (`Samples/PolyBrik Factory`) | PolyBrik Factory Samples License (`Samples/PolyBrik Factory/LICENSE.txt`) | Use them in your music, commercial or not, with no credit required. Share the pack for free, unchanged. Do not sell or repackage the samples. |
 | OpenTracker preset pack (`System/Synths/Patches/<ENGINE>/OT ...`) | Apache License 2.0 (`System/Synths/Patches/OpenTracker-LICENSE.txt`) | Free to use, change and share, commercially too, keeping the license and the credit. |
+| Catppuccin themes (`System/Themes/Catppuccin *.json`, KNULLI port) | MIT License (`licenses/Catppuccin-LICENSE.txt`); the palette is by the Catppuccin project | Free to use, change and share, keeping the notice. |
+| Brick display fonts (`System/Fonts/Brick *.ptfont`, KNULLI port) | Renderings of Hack (MIT and Bitstream Vera licences) and JetBrains Mono (Apache License 2.0); see `licenses/Fonts-LICENSE.txt` | Free to use, change and share, keeping the notices. |
 | Third-party components in the firmware | Their own licenses, listed in `tracker-ce/NOTICE.md` | |
 | SDL 2.30.8 (statically linked) | zlib license (`licenses/SDL2-zlib.txt`) | |
 | alsa-lib 1.1.9 (statically linked) | GNU LGPL 2.1 (`licenses/LGPL-2.1.txt`) | See the note below. |
@@ -288,6 +290,16 @@ The port is listed as plain "PolyBrik" with no picture. To give it a description
 | CPU speed | the launcher sets the `performance` governor | the launcher leaves the governor alone. For more headroom, set **POWER MODE** to **High Performance** in the port's game options. |
 
 KNULLI uses Select + Start for its own screenshot key, so those two buttons stay Rec and Play. Menu + Start pressed twice within half a second is KNULLI's own way to end a port without saving.
+
+### Screen, fonts and themes on KNULLI
+
+The firmware draws for a 5 inch panel, and the Brick shows that picture on 3.2 inches. Three things keep it readable:
+
+- **Smoothed scaling.** The stretch from 800x480 to the screen averages pixels, so font strokes come out even. An empty file `nearest-scale` in `saves/polybrik` restores the plain stretch.
+- **Bold fonts.** The port starts with "Brick Hack Big" and also ships Brick Hack, Brick JetBrains and Brick JetBrains Big. The Big ones draw one pixel larger in the same cells and clip a letter off a few long labels.
+- **Catppuccin themes.** Latte, Frappe, Macchiato and Mocha.
+
+Pick a font or theme in Config, General, "Display font" or "Display theme": open the list, choose, and press **B**.
 
 ### Audio on KNULLI
 

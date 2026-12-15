@@ -26,6 +26,15 @@ Your files
   texts in System, belong to the app and are replaced by updates.
   The folder Samples/PolyBrik Factory belongs to the app and is replaced by updates.
 
+Screen, fonts and themes
+  The Tracker's picture is drawn for a 5 inch screen. To keep it readable on the Brick, the port
+  smooths the stretch to the screen and starts with a bold font, "Brick Hack Big". Three more are
+  included: Brick Hack, Brick JetBrains and Brick JetBrains Big. The Big ones are one pixel larger
+  and clip a letter off a few long labels.
+  Change font or theme in Config, General, "Display font" or "Display theme": open the list, pick
+  one and press B. The four Catppuccin themes (Latte, Frappe, Macchiato, Mocha) are included.
+  An empty file named nearest-scale in saves/polybrik turns the smoothing off.
+
 Update
   Replace PolyBrik.sh and the polybrik folder. saves/polybrik is not touched.
 

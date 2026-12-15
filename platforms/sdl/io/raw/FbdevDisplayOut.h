@@ -20,6 +20,7 @@ public:
     void setBlank(bool blank) override;
     void presentStrip(const uint32_t* pixels, int w, int h) override;
     void setUnscaled(bool unscaled) override;
+    void setSmooth(bool s) { smooth = s; }   // false: nearest neighbour
 
     // One canvas pixel (0xAARRGGBB) through the brightness LUT into the framebuffer layout.
     static uint32_t pack(uint32_t argb, const uint8_t lut[256], int roff, int goff, int boff, int toff);
@@ -39,6 +40,15 @@ private:
     int canvasY = 0;        // top row of the canvas: 0 stretched; unscaled, directly above the strip
     bool unscaled = false;
     std::vector<int> xlut;  // destination x -> canvas x
+    // Smooth stretch: each screen pixel is the area average of the one or two canvas pixels it
+    // covers. Nearest neighbour made every fourth column and row double, so thin font strokes came
+    // out one or two pixels wide by position.
+    bool smooth = true;
+    std::vector<uint16_t> xw, yw;        // weight of the second canvas pixel, 0..256
+    std::vector<int> ysrc;               // destination row -> first canvas row
+    std::vector<uint32_t> hrow[2];       // two canvas rows stretched to the screen width
+    int hrowSrc[2] = { -1, -1 };
+    void stretchRow(const uint32_t* s, int cw, uint32_t* out) const;
     std::vector<uint32_t> strip;
     std::vector<uint32_t> frame;   // the next screen, built in cached RAM and copied to the page in one pass
     bool stripDirty = true;

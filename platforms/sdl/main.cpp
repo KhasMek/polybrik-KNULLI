@@ -73,6 +73,7 @@ struct Options
     bool noAudio = false;
     const char* device = nullptr;
     bool noLegend = false;
+    bool nearest = false;   // --nearest: stretch to the screen without smoothing (fbdev)
     const char* screenshotStrip = nullptr;
 };
 
@@ -161,6 +162,8 @@ Options parseArgs(int argc, char** argv)
             o.device = argv[++i];
         else if (!strcmp(argv[i], "--no-legend"))
             o.noLegend = true;
+        else if (!strcmp(argv[i], "--nearest"))
+            o.nearest = true;
         else if (!strcmp(argv[i], "--screenshot-strip") && hasValue)
             o.screenshotStrip = argv[++i];
         else
@@ -319,7 +322,11 @@ int main(int argc, char** argv)
     std::unique_ptr<IDisplayOut> out;
     if (!opt.headless && !opt.noWindow)
 #ifdef POLYBRIK_FBDEV
-        out.reset(new FbdevDisplayOut("/dev/fb0", opt.scale == 1));   // --scale 1 / --no-scale: 1:1; --fullscreen does not apply
+    {
+        auto* fb = new FbdevDisplayOut("/dev/fb0", opt.scale == 1);   // --scale 1 / --no-scale: 1:1; --fullscreen does not apply
+        fb->setSmooth(!opt.nearest);
+        out.reset(fb);
+    }
 #else
         out.reset(new SdlDisplayOut(opt.scale, opt.fullscreen));
 #endif

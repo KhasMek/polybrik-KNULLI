@@ -260,6 +260,16 @@ void Interface::doStartTasks()
     ModuleBase::keyboardManager.init(platform->getLeds(), platform->getTimer());
 
     ThemeManager::applyTheme(mtConfig.general.theme);
+#ifdef PLATFORM_SDL
+    // The launcher's one-time default font, by name, taken only while the setting is still "Original".
+    if (const char* want = getenv("POLYBRIK_DEFAULT_FONT"))
+        for (uint8_t i = 1; mtConfig.general.font == 0 && i < ThemeManager::getFontCount(); i++)
+            if (!strcmp(ThemeManager::getFontNames()[i], want))
+            {
+                mtConfig.general.font = i;
+                saveConfigAsap();
+            }
+#endif
     ThemeManager::applyFont(mtConfig.general.font);
     initStartScreen();
 

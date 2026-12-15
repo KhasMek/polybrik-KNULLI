@@ -12,7 +12,6 @@ OUT="${1:-$ROOT/build-knulli/emu-test}"
 mkdir -p "$OUT"
 [ -d "$ROOT/build-knulli/port/polybrik/content" ] || { echo "no build-knulli/port: run build.sh and package.sh first"; exit 1; }
 docker run --rm --shm-size=256m -v "$ROOT":/src -v "$OUT":/out polybrick-knulli-test sh -euc '
-    command -v qemu-arm-static >/dev/null || (apt-get update -qq && apt-get install -y -qq qemu-user-static) >/dev/null 2>&1
     mkdir -p /dev/shm/sd && cp -r /src/build-knulli/port/polybrik/content/. /dev/shm/sd/
     # Synth instrument, Instrument page, Model up twice, back to Pattern, three notes, play.
     KEYS=300:instr:1500,600:up,900:up,2500:fn2,4000:plus1,5000:plus1,7000:fn1,8000:rec,8500:enter,8800:down,9100:down,9400:down,9700:enter,10000:down,10300:down,10600:down,10900:enter,11500:rec,12000:play

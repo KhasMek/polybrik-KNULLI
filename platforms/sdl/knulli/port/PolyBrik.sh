@@ -12,7 +12,8 @@
 #   POLYBRIK_AUDIO_PERIOD  PipeWire period for the app's stream in frames: 256, 512 (default) or 1024
 #   POLYBRIK_AUDIO_CMD   the player command the app streams raw 44100 Hz stereo int16 to
 #   POLYBRIK_ARGS        extra arguments for tracker-sdl
-# Switches (empty files in the data folder): no-scale (screen 1:1), audio-period-256 or
+# Switches (empty files in the data folder): no-scale (screen 1:1), nearest-scale (stretch
+# without smoothing), audio-period-256 or
 # audio-period-1024 (less delay or fewer clicks than the default 512), generic-r4 and log-input (debugging).
 # A file extra-args in the data folder: its first line is used as POLYBRIK_ARGS when that is not set (testing).
 
@@ -35,6 +36,8 @@ device_state() {
 # sample packs under content/Samples/ belong to the app and are replaced whole, and so are the
 # firmware's own files in System (synth plugins, fonts, texts). Everything else (patches, themes,
 # licence files) is copied only where no file of that name exists.
+DEFAULT_FONT="Brick Hack Big"
+
 install_content() {
     [ -d "$APP_DIR/content" ] || return 0
     local want have rel f
@@ -112,6 +115,13 @@ main() {
     [ -x "$APP_DIR/tracker-sdl" ] || { log "PROBLEM: $APP_DIR/tracker-sdl is missing or not executable"; exit 1; }
     install_content
     copy_old_patches
+    # Once per data folder: start with the bold font made for the Brick's small screen. The app
+    # takes it only while "Display font" is still Original, so a choice made in Config is kept.
+    if [ ! -e "$DATA/.default-font-set" ] && [ -f "$DATA/System/Fonts/$DEFAULT_FONT.ptfont" ]; then
+        export POLYBRIK_DEFAULT_FONT="$DEFAULT_FONT"
+        : > "$DATA/.default-font-set"
+        log "default font: $DEFAULT_FONT"
+    fi
 
     # KNULLI dims the screen and mutes audio after 5 idle minutes unless a *.pause file exists.
     PAUSE=/var/run/battery-saver/$APP.pause
@@ -131,6 +141,7 @@ main() {
     local args=(--sd "$DATA" --fullscreen --device brick-knulli --audio-cmd "$audio" --audio-pipe-frames $((period + 256)))
     [ -e "$DATA/generic-r4" ] && args+=(--generic-r4)
     [ -e "$DATA/no-scale" ] && args+=(--no-scale)
+    [ -e "$DATA/nearest-scale" ] && args+=(--nearest)   # the stretch without smoothing, as before
     [ -e "$DATA/log-input" ] && args+=(--log-input)   # every raw button event goes to the log
     # A launch from the Ports list carries no environment of ours, so a test can leave its arguments
     # in the first line of the file extra-args instead.

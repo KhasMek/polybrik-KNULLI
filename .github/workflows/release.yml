@@ -78,6 +78,9 @@ jobs:
         gzip -9 -c build-knulli/app/tracker-sdl > "dist/tracker-sdl-$VERSION.unstripped.gz"
         ls -lh dist/
 
+    - name: Test the device binary under emulation
+      run: platforms/sdl/knulli/emu-test.sh
+
     - name: Generate release notes
       env:
         VERSION: ${{ steps.version.outputs.version }}

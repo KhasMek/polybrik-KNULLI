@@ -36,6 +36,9 @@ jobs:
     - name: Package the port
       run: platforms/sdl/knulli/package.sh
 
+    - name: Test the device binary under emulation
+      run: platforms/sdl/knulli/emu-test.sh
+
     - name: Verify package
       run: |
         zip=$(ls dist/PolyBrik-KNULLI-*.zip)

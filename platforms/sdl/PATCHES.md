@@ -342,9 +342,20 @@ No `core/` file was edited for these. Both are handled in `platforms/sdl/CMakeLi
 - Test: `audio_test` `testNoteOffReleasesAudioLock` (a note-off with the pass flag set, then `try_lock` from a second thread). End to end on the desktop build with the reporter's projects: open "therapeutic shock" (one instrument, volume envelope off), Play, Stop, open another project, Play, quit. Before: audio ends at the Stop and the quit hangs. After: audio runs to the end, exit code 0.
 - Guard: `#ifdef PLATFORM_SDL` around both insertions. For upstream the guard goes away; the same lines are correct on the stock firmware.
 
-## Firmware 1.1.0 merge (branch 1.1.0-dev, work in progress)
+## Firmware 1.1.0 merge
 
-`tracker-ce/` is now upstream `v1.1.0` (`73c63ff`) merged with the patches above. Entries above that name code upstream removed (the credits window, the image viewer, the old synth patch browser, control snapshots in RAM_G, the menu group counts) no longer apply and still need pruning. Patch 46's `envelopeNoteOff` half is upstream now; the `AudioConnection::disconnect` half remains.
+`tracker-ce/` is now upstream `v1.1.0` (`73c63ff`) merged with the patches above.
+
+Entries above that no longer apply. Each file named is byte-for-byte upstream's again (line endings aside), or gone:
+- The three return-type fixes (`play_memory_loop_pingpong.cpp`, `play_memory_single_shot.cpp`, `play_memory_wavetable.cpp`): fixed upstream.
+- Patches 13 and 22 (`configMenu.cpp`): the credits window they touched is replaced by the Info group.
+- Patch 17 (`gSamplePlay.cpp`, null instrument crash): fixed upstream.
+- Patch 30, the `display.cpp` part: the display rewrite removed that code. Its other files still differ from upstream.
+- Patch 43 (`fImageViewer.cpp`): the image viewer is removed.
+- Patch 46, the `effect_envelope.cpp` half: fixed upstream. The `AudioConnection::disconnect` half in `AudioStream.cpp` remains.
+- Patch 34, the patch browser list: see below.
+
+To repeat the check after a later merge: compare each file an entry names with the same file in upstream's tree, ignoring line endings.
 
 ### patch 47, SamplePtr in new upstream code
 - FileManager/fileManagerInstrument.cpp, FileManager/fileTransfer.cpp: two new `reinterpret_cast`s of `sample.address` do not compile against `SamplePtr` (patch 8). Under `PLATFORM_SDL` they use its explicit `uint8_t*` conversion.
@@ -370,8 +381,17 @@ No `core/` file was edited for these. Both are handled in `platforms/sdl/CMakeLi
 - Build: `CMakeLists.txt` compiles the synth host from `tracker-ce/synth/source` with upstream's flags (`-O3 -ffast-math -fsingle-precision-constant`, `PRODUCT_TRACKER_PLUS`), replacing the prebuilt `libPolySynth.a` and `libPolyDSP.a` that 1.1.0 no longer ships.
 - Test: `platforms/sdl/knulli/emu-test.sh`. A standalone loader check is `platforms/sdl/devtests/psynprobe.cpp`.
 
+### CHIP and OXIDE (no core patch)
+- Upstream ships these two engines as source (`synth-plugin-sdk/engines`). `build.sh` builds `CHIP.psyn` with upstream's Makefile and Debian 12's `arm-none-eabi` GCC 12.2, and `package.sh` ships it beside the seven factory plugins.
+- OXIDE is not shipped. With `OXIDE.psyn` on the card the port crashes at start: a read of address 4 in `polysynth::PatchImpl::getParamFinalValue`, seen under qemu-user. Not investigated further; on the device that read does not fault.
+
 ### patch 34 after 1.1.0, synth patch browser
 - interface/instrumentEditor/SynthEditor.cpp: the `synth_patch_browser` action list and its preview latch are gone with the functions they called. Upstream loads patches through the shared file browser (`cGlobalFileBrowser`), a module of its own, which gets the screen-key mode like any page without a list. `PageId.cpp` names it `browser`. The `synth_params` list stays; its Model text now reads the engine names the plugins register.
+
+### patch 51, default font by name
+`core/interface/core/interface.cpp`, `mtInterface` start-up: when `POLYBRIK_DEFAULT_FONT` is set and
+"Display font" is still Original, select the font of that name and save the config. The KNULLI
+launcher sets it once per data folder, to the bold font drawn for the Brick's 3.2 inch screen.
 
 ### Fonts without CMD_SETFONT2 (no core patch)
 - `cDisplay::bindFonts()` binds a handle with raw BITMAP_HANDLE and BITMAP_SOURCE words. `EveEmu::bindFont` matches that source against the font blocks `fontWrite` stored and registers the metrics, which the legend strip and the ROM font stand-ins need. Without it the legend strip stayed black.
