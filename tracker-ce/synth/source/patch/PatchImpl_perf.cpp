@@ -215,6 +215,14 @@ void PatchImpl::updateMacroParamValues(int paramId, tiny_optional<int> voiceId)
 Patch::optional_paramvalue_t PatchImpl::getParamFinalValue(int paramId) const
 {
     assert(paramId >= 0 && paramId < std::ssize(macroParamValues));
+#ifdef PLATFORM_SDL
+    // The constructor builds the metadata before it sizes paramValues, and the MIDI-out type's
+    // createMetadata() asks for a value then. On the Tracker that reads address 4, which is mapped.
+    if (paramId < 0 || paramId >= std::ssize(paramValues))
+    {
+        return std::nullopt;
+    }
+#endif
 
     const auto& value = paramValues[paramId];
 

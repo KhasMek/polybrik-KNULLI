@@ -8,7 +8,7 @@ ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 HASH="$(git -C "$ROOT" rev-parse --short=7 HEAD 2>/dev/null || echo unknown)"
 ORIGIN="$(git -C "$ROOT" remote get-url origin 2>/dev/null || echo unknown)"
 VERSION="${VERSION:-}"
-[ -f "$ROOT/build-knulli/app/tracker-sdl" ] && [ -f "$ROOT/build-knulli/psyn/CHIP.psyn" ] || { echo "no build-knulli/app/tracker-sdl: run platforms/sdl/knulli/build.sh first"; exit 1; }
+[ -f "$ROOT/build-knulli/app/tracker-sdl" ] && [ -f "$ROOT/build-knulli/psyn/CHIP.psyn" ] && [ -f "$ROOT/build-knulli/psyn/OXIDE.psyn" ] || { echo "no build-knulli/app/tracker-sdl: run platforms/sdl/knulli/build.sh first"; exit 1; }
 docker run --rm -v "$ROOT":/src -e HASH="$HASH" -e ORIGIN="$ORIGIN" -e VERSION="$VERSION" polybrick-knulli-build sh -euc '
     P=build-knulli/port; A=$P/polybrik; K=platforms/sdl/knulli/port
     rm -rf "$P"; mkdir -p "$A/licenses"
@@ -21,7 +21,7 @@ docker run --rm -v "$ROOT":/src -e HASH="$HASH" -e ORIGIN="$ORIGIN" -e VERSION="
     cp -R platforms/sdl/pak/content/Samples "$A/content/Samples"
     cp -R tracker-ce/sd-card/System "$A/content/System"
     find "$A/content" -name .gitkeep -delete
-    cp tracker-ce/synth/prebuilt/*.psyn build-knulli/psyn/CHIP.psyn "$A/content/System/Synths/"
+    cp tracker-ce/synth/prebuilt/*.psyn build-knulli/psyn/CHIP.psyn build-knulli/psyn/OXIDE.psyn "$A/content/System/Synths/"
     cp -R platforms/sdl/pak/content/Patches/. "$A/content/System/Synths/Patches/"
     cp platforms/sdl/knulli/themes/*.json "$A/content/System/Themes/"
     cp platforms/sdl/knulli/fonts/*.ptfont "$A/content/System/Fonts/"

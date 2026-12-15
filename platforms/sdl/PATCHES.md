@@ -381,9 +381,17 @@ To repeat the check after a later merge: compare each file an entry names with t
 - Build: `CMakeLists.txt` compiles the synth host from `tracker-ce/synth/source` with upstream's flags (`-O3 -ffast-math -fsingle-precision-constant`, `PRODUCT_TRACKER_PLUS`), replacing the prebuilt `libPolySynth.a` and `libPolyDSP.a` that 1.1.0 no longer ships.
 - Test: `platforms/sdl/knulli/emu-test.sh`. A standalone loader check is `platforms/sdl/devtests/psynprobe.cpp`.
 
-### CHIP and OXIDE (no core patch)
-- Upstream ships these two engines as source (`synth-plugin-sdk/engines`). `build.sh` builds `CHIP.psyn` with upstream's Makefile and Debian 12's `arm-none-eabi` GCC 12.2, and `package.sh` ships it beside the seven factory plugins.
-- OXIDE is not shipped. With `OXIDE.psyn` on the card the port crashes at start: a read of address 4 in `polysynth::PatchImpl::getParamFinalValue`, seen under qemu-user. Not investigated further; on the device that read does not fault.
+### CHIP and OXIDE
+- Upstream ships these two engines as source (`synth-plugin-sdk/engines`). `build.sh` builds both with upstream's Makefile and Debian 12's `arm-none-eabi` GCC 12.2, and `package.sh` ships them beside the seven factory plugins.
+
+### patch 52, parameter read before the values exist
+`synth/source/patch/PatchImpl_perf.cpp`, `PatchImpl::getParamFinalValue(int)`: return no value when
+`paramId` is outside `paramValues`. The constructor calls `updateMetadata()` before it sizes
+`paramValues`, and `MidiOutVoice::createMetadata` asks for a value then, which reads address 4. On
+the Tracker that address is mapped; on Linux it is a segmentation fault. It is reached when a
+plugin has type id 0 in its header, as OXIDE and community engines do: `Synth::rebuildPluginTypes`
+reads the 0 from the file instead of the id the loader assigned, takes it for the MIDI-out type
+and creates a patch of it. With `OXIDE.psyn` on the card the port crashed at every start.
 
 ### patch 34 after 1.1.0, synth patch browser
 - interface/instrumentEditor/SynthEditor.cpp: the `synth_patch_browser` action list and its preview latch are gone with the functions they called. Upstream loads patches through the shared file browser (`cGlobalFileBrowser`), a module of its own, which gets the screen-key mode like any page without a list. `PageId.cpp` names it `browser`. The `synth_params` list stays; its Model text now reads the engine names the plugins register.

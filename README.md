@@ -25,7 +25,7 @@ PolyBrik is a community project. It is **not affiliated with, endorsed by or sup
 - Tested on the **TrimUI Brick Pro** running **NextUI**. The plain TrimUI Brick has not been tested on hardware under NextUI yet; the key map supports it.
 - Tested on the plain **TrimUI Brick** running **KNULLI** (Scarab, 2026-05-11). See [KNULLI](#knulli).
 - Built as a 32-bit (armhf) static binary with the Tracker Mini firmware flags, so projects, instruments and synth patches use the Tracker Mini formats.
-- Supported: every firmware page, the synth engines the Tracker Mini firmware offers (ACD, FAT, VAP, WTFM, PERC, DIRT, PHZ and the open source CHIP), stereo samples, sample import, sample editing and the sample editor effects, export and render, projects and patches on the SD card.
+- Supported: every firmware page, the synth engines the Tracker Mini firmware offers (ACD, FAT, VAP, WTFM, PERC, DIRT, PHZ and the open source CHIP and OXIDE), stereo samples, sample import, sample editing and the sample editor effects, export and render, projects and patches on the SD card.
 - Not supported: MIDI (USB and DIN), USB audio and USB storage, and audio input (the sample recorder records silence). See [Known limitations](#known-limitations).
 
 ## Credits and upstream
