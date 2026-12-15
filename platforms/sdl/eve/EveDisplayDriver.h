@@ -35,14 +35,12 @@ class EveDisplayDriver final : public DisplayDriver
     uint8_t sendString(const char* string, uint32_t length) override { return emu.burstString(string, length); }
     void writeDataToCMD(const uint8_t* imgData, uint32_t totalDataSize) override;
 
-    // Dead video path, stubbed as DisplayDriverImpl.cpp:138-218 behaves with no stream.
-    void initStreamDma(uint16_t, uint16_t, uint16_t, uint8_t*, uint32_t) override { streamInitialized = true; }
-    bool updateStreamDma(bool lastFrame) override { return !streamInitialized; }
-    void stopStreamDma() override { streamInitialized = false; }
+    void writeDisplayList(uint32_t offset, const uint32_t* words, uint32_t count) override { emu.dlWrite(offset, words, count); }
+    void swapDisplayList() override { emu.dlSwap(); }
+    bool isDisplayListSwapPending() override;
 
   private:
     EveEmu& emu;
     int brightnessValue = 128;
     bool power = true;
-    bool streamInitialized = false;
 };

@@ -70,7 +70,7 @@ inline uint32_t fx8(double v) { return (uint32_t)(int32_t)llround(v * 256.0); }
 }   // namespace
 
 EveEmu::EveEmu(Canvas& c)
-    : canvas(c), ramG(EVE_RAM_G_SIZE, 0), ramDl(EVE_RAM_DL_SIZE, 0), ramCmd(EVE_RAM_CMD_SIZE, 0)
+    : canvas(c), ramG(EVE_RAM_G_SIZE, 0), ramDl(EVE_RAM_DL_SIZE, 0), ramDlShown(EVE_RAM_DL_SIZE, 0), ramCmd(EVE_RAM_CMD_SIZE, 0)
 {
 }
 
@@ -95,8 +95,42 @@ void EveEmu::memWrite(uint32_t addr, const uint8_t* p, uint32_t n)
     if (uint8_t* d = mem(addr, n)) memcpy(d, p, n);
 }
 
+// The firmware expands text itself (displayList::glyphs) and reads the metrics of a ROM font from
+// the chip: a pointer at 0x2FFFFC to a table of 148-byte blocks for handles 16..31. The emulator has
+// no ROM glyphs, so each block is that of the uploaded font nearest in size (romFontSubstitute),
+// and the ROM handle is pointed at the same glyphs.
+constexpr uint32_t ROM_FONT_POINTER = 0x2FFFFC, ROM_FONT_TABLE = 0x201EE0, ROM_FONT_BLOCK = 148;
+// The 256-step ramp bitmap that displayList::gradient() draws: BITMAP_SOURCE word and handle.
+constexpr uint32_t DL_RAMP_SOURCE = 0x01200065, DL_RAMP_HANDLE = 0x0500000F;
+
+bool EveEmu::romRead(uint32_t addr, uint8_t* p, uint32_t n)
+{
+    if (addr == ROM_FONT_POINTER && n == 4) {
+        const uint32_t t = ROM_FONT_TABLE;
+        memcpy(p, &t, 4);
+        return true;
+    }
+    const uint32_t tableBytes = 16 * ROM_FONT_BLOCK;
+    if (addr < ROM_FONT_TABLE || addr >= ROM_FONT_TABLE + tableBytes) return false;
+    romTable.assign(tableBytes + 256, 0);   // rebuilt on each read: fonts may have been uploaded since
+    for (int h = 16; h < 32; h++) {
+        const int subst = romFontSubstitute(fonts, h < 27 ? 27 : h > 29 ? 29 : h);
+        if (subst < 0) continue;
+        const FontDesc& f = fonts[subst];
+        uint8_t* d = romTable.data() + (h - 16) * ROM_FONT_BLOCK;
+        memcpy(d, f.widths, 128);
+        const uint32_t fields[5] = { f.format, f.stride, f.width, f.height, f.pointer };
+        memcpy(d + 128, fields, sizeof fields);
+        handles[h] = handles[subst];
+    }
+    const uint32_t off = addr - ROM_FONT_TABLE;
+    memcpy(p, romTable.data() + off, std::min<uint32_t>(n, (uint32_t)romTable.size() - off));
+    return true;
+}
+
 void EveEmu::memRead(uint32_t addr, uint8_t* p, uint32_t n)
 {
+    if (romRead(addr, p, n)) return;
     if (uint8_t* s = mem(addr, n)) memcpy(p, s, n);
     else memset(p, 0, n);
 }
@@ -191,6 +225,33 @@ bool EveEmu::takeFrame()
     return r;
 }
 
+// The chip has two display lists: one shown, one writable, exchanged by a swap. The firmware
+// relies on that since 1.1.0: it sends only the words that differ from what the writable list
+// held two frames ago (cDisplay::findChangedRuns).
+void EveEmu::presentList(uint32_t bytes)
+{
+    displayed.resize(bytes / 4);
+    memcpy(displayed.data(), ramDl.data(), bytes);
+    ramDl.swap(ramDlShown);
+    GfxState st;
+    rasterise(displayed.data(), displayed.size(), st);
+    frameReady = true;
+    lastSwapTime = std::chrono::steady_clock::now();
+    lastSwapSimUs = SimClock::us;
+}
+
+void EveEmu::dlWrite(uint32_t offsetBytes, const uint32_t* words, uint32_t count)
+{
+    if (offsetBytes > EVE_RAM_DL_SIZE || count * 4 > EVE_RAM_DL_SIZE - offsetBytes) {
+        fprintf(stderr, "EveEmu: display-list write outside RAM_DL (offset %u, %u words), ignored\n", offsetBytes, count);
+        return;
+    }
+    memcpy(ramDl.data() + offsetBytes, words, count * 4);
+}
+
+// rasterise() stops at the DISPLAY word.
+void EveEmu::dlSwap() { presentList(EVE_RAM_DL_SIZE); }
+
 void EveEmu::dlAppend(uint32_t w)
 {
     if (dlLen + 4 <= EVE_RAM_DL_SIZE) {
@@ -231,13 +292,7 @@ void EveEmu::execFifo()
         switch (w) {
             case CMD_DLSTART: dlLen = 0; break;   // scissor and colours are re-emitted by the firmware itself
             case CMD_SWAP: {
-                displayed.resize(dlLen / 4);
-                memcpy(displayed.data(), ramDl.data(), dlLen);
-                GfxState st;
-                rasterise(displayed.data(), displayed.size(), st);
-                frameReady = true;
-                lastSwapTime = std::chrono::steady_clock::now();
-                lastSwapSimUs = SimClock::us;
+                presentList(dlLen);
                 break;
             }
             case CMD_APPEND: {
@@ -582,7 +637,23 @@ void EveEmu::rasterise(const uint32_t* words, size_t n, GfxState& st)
             case 28: st.scW = (w >> 12) & 4095; st.scH = w & 4095; break;
             case 31: st.prim = w & 15; phase = 0; break;
             case 33: st.prim = 0; break;
-            case 34: if (sp < 4) stack[sp++] = st; break;
+            case 34:
+                // displayList::gradient(): SAVE_CONTEXT, six transform words (A B D E C F), the ramp
+                // bitmap on handle 15, COLOR_RGB(low), ..., then up to two add passes, RESTORE_CONTEXT.
+                // Drawn here in one go: the canvas keeps no destination alpha for the passes to use.
+                if (i + 19 < n && words[i + 7] == DL_RAMP_HANDLE && words[i + 8] == DL_RAMP_SOURCE) {
+                    const int32_t a = sext(words[i + 1], 17), b = sext(words[i + 2], 17), c = sext(words[i + 5], 24);
+                    const uint32_t low = words[i + 13] & 0xFFFFFF;
+                    uint32_t up = 0, down = 0;
+                    size_t j = i + 20;
+                    for (; j + 2 < n && (words[j] >> 24) == 4; j += 3)
+                        (words[j + 1] == 0x0B000019 ? up : down) = words[j] & 0xFFFFFF;
+                    canvas.ramp(Clip { st.scX, st.scY, st.scW, st.scH }, a, b, c, low, up, down);
+                    i = j;   // the RESTORE_CONTEXT; nothing was pushed
+                    break;
+                }
+                if (sp < 4) stack[sp++] = st;
+                break;
             case 35: if (sp > 0) st = stack[--sp]; break;
             case 38: if (w & 4) canvas.clear(st.clearRgb); break;
             case 39: st.vertexFormat = w & 7; break;

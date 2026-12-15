@@ -49,7 +49,10 @@ public:
     void memRead(uint32_t addr, uint8_t* p, uint32_t n);
     void fontWrite(uint32_t addr, const uint8_t* p, uint32_t n);   // bytes 144..147 := LE32(addr+148)
     void getImgProps(uint32_t& end, uint32_t& w, uint32_t& h);     // 3 LE32 at regCmdWrite-12..-4 in the ring
-    bool takeFrame();                                   // true once after each CMD_SWAP
+    // Firmware 1.1.0 writes display-list words straight to RAM_DL and swaps with REG_DLSWAP.
+    void dlWrite(uint32_t offsetBytes, const uint32_t* words, uint32_t count);
+    void dlSwap();                                      // show RAM_DL up to its DISPLAY word
+    bool takeFrame();                                   // true once after each swap
     bool collectingImage() const { return collectingJpeg; }
     std::chrono::steady_clock::time_point lastSwap() const { return lastSwapTime; }
     uint64_t lastSwapSim() const { return lastSwapSimUs; }
@@ -72,14 +75,17 @@ private:
     void setBitmap(uint32_t src, uint16_t fmt, uint16_t w, uint16_t h);
     void setMatrix();
     void loadImageFeed();
+    void presentList(uint32_t bytes);                   // show ramDl, then make the other list the writable one
+    bool romRead(uint32_t addr, uint8_t* p, uint32_t n);   // the ROM font table the firmware reads metrics from
     void snapshot2(uint32_t fmt, uint32_t ptr, int x, int y, int w, int h);
     void dumpCmd(uint32_t id, uint32_t used, const char* extra);
 
     Canvas& canvas;
-    std::vector<uint8_t> ramG, ramDl, ramCmd;
+    std::vector<uint8_t> ramG, ramDl, ramDlShown, ramCmd;   // ramDl is the list being written
     uint32_t cmdRead = 0, cmdWrite = 0, dlLen = 0, burstBase = 0, burstLen = 0;
     BitmapDesc handles[32]{};                           // persists across DLSTART (fonts set once at boot)
     FontDesc fonts[32]{};                               // metric blocks from CMD_SETFONT2
+    std::vector<uint8_t> romTable;                      // 16 metric blocks (handles 16..31), built on first read
     int romFont[3] = { -1, -1, -1 };                    // resolved substitutes for ROM fonts 27..29
     double M[6] = { 1, 0, 0, 0, 1, 0 };                 // coprocessor matrix, bitmap -> screen, [a b c; d e f]
     uint32_t numberBase = 10;

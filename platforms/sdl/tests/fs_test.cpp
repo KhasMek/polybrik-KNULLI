@@ -198,11 +198,6 @@ int main()
     assert(next == 2);
     assert(list[0] == nullptr && strcmp(list[1], "/Kicks") == 0);
 
-    // max_files_in_subdir splits a big folder into "(1-1) (2-2)" entries
-    next = fs.createFilesList("/Samples", 0, list, 16, 5000, FileSystem::enListFileFilter_folder,
-                              0, 1, FileSystem::enListFileFilter_wave);
-    assert(next == 2 && strcmp(list[0], "/Kicks (1-1)") == 0 && strcmp(list[1], "/Kicks (2-2)") == 0);
-
     // waves: hidden, ._ and non-wav skipped, readdir order, return value = next index
     next = fs.createFilesList("/Samples", 0, list, 16, 5000, FileSystem::enListFileFilter_wave);
     assert(next == 3);
@@ -214,8 +209,6 @@ int main()
         if (!strcmp(list[i], "2 a.WAV")) seen[2] = true;
     }
     assert(seen[0] && seen[1] && seen[2]);
-    next = fs.createFilesList("/Samples", 0, list, 16, 5000, FileSystem::enListFileFilter_wave, 2);
-    assert(next == 1);
     assert(fs.createFilesList("/nope", 0, list, 16, 5000) == FileSystem::kListError);
     for (auto& p : list) { delete[] p; p = nullptr; }
     printf("createFilesList: ok\n");

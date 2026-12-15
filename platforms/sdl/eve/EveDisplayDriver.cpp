@@ -13,6 +13,14 @@ uint8_t EveDisplayDriver::isCoProEmpty()
     return std::chrono::steady_clock::now() - emu.lastSwap() >= std::chrono::milliseconds(16) ? 1 : 0;
 }
 
+// True until 16 ms after the last swap: the chip swaps at the panel's next frame.
+// cDisplay::waitForChip busy-waits on this, so each poll lets 1 simulated us pass.
+bool EveDisplayDriver::isDisplayListSwapPending()
+{
+    if (SimClock::on) return ++SimClock::us - emu.lastSwapSim() < 16000u;
+    return std::chrono::steady_clock::now() - emu.lastSwap() < std::chrono::milliseconds(16);
+}
+
 // API_LIB_WriteDataToCMD (API_Layer.cpp:302): JPEG bytes appended to the FIFO in bursts of at
 // most 1000 bytes, padded to 4 at the end. The firmware passes 5000-byte chunks (display.cpp:434),
 // more than the 4 KB ring holds, so each burst is executed (collected) before the next is written.

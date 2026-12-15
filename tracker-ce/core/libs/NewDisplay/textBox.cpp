@@ -160,6 +160,12 @@ void cTextBox::update()
         API_END();
     }
 
+#ifdef PLATFORM_SDL
+    if (text == nullptr) // a text box built before its text is set; the device reads address 0 here
+    {
+        text = "";
+    }
+#endif
     textLength = strlen(text);
     position = text;
 

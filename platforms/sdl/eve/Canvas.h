@@ -30,6 +30,11 @@ public:
     void rect(float x0, float y0, float x1, float y1, float radius, const Paint&);
     // CMD_GRADIENT: colour interpolated along (x0,y0)->(x1,y1), clamped at both ends, alpha = paint.a.
     void gradient(const Clip& area, int x0, int y0, uint32_t c0, int x1, int y1, uint32_t c1, const Paint&);
+    // The chip's ROM ramp bitmap drawn full screen through a bitmap transform, as the firmware's
+    // displayList::gradient() emits it: bitmap x = (a*px + b*py + c) >> 8 (a, b 8.8; c 15.8), the
+    // ramp value is 0 for x < 128, x - 128 up to 383, 255 up to 511 and 0 outside (BORDER). Each
+    // pixel becomes low + up * v / 255 + down * (255 - v) / 255 per channel, overwriting.
+    void ramp(const Clip& clip, int32_t a, int32_t b, int32_t c, uint32_t low, uint32_t up, uint32_t down);
     // BITMAPS vertex: mem points at the bitmap's first byte (source and cell offset already resolved).
     void bitmap(const BitmapDesc& bm, const uint8_t* mem, int x, int y, const Transform& t, const Paint&);
     void readPixels(int x, int y, int w, int h, uint8_t* dstBGRA, int dstStrideBytes);

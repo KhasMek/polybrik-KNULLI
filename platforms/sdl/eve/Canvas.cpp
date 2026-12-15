@@ -132,6 +132,23 @@ void Canvas::gradient(const Clip& area, int x0, int y0, uint32_t c0, int x1, int
         }
 }
 
+void Canvas::ramp(const Clip& clip, int32_t a, int32_t b, int32_t c, uint32_t low, uint32_t up, uint32_t down)
+{
+    int bx0 = 0, by0 = 0, bx1 = W, by1 = H;
+    if (!clipBox(clip, bx0, by0, bx1, by1)) return;
+    for (int py = by0; py < by1; py++)
+        for (int px = bx0; px < bx1; px++) {
+            const int64_t bx = ((int64_t)a * px + (int64_t)b * py + c) >> 8;
+            const int v = bx < 128 || bx >= 512 ? 0 : bx >= 384 ? 255 : (int)bx - 128;
+            uint32_t rgb = 0;
+            for (int shift = 0; shift <= 16; shift += 8) {
+                const int l = (low >> shift) & 0xFF, u = (up >> shift) & 0xFF, d = (down >> shift) & 0xFF;
+                rgb |= (uint32_t)std::min(255, l + (u * v + 127) / 255 + (d * (255 - v) + 127) / 255) << shift;
+            }
+            blend(px, py, rgb, 255, BF_ONE, BF_ZERO);
+        }
+}
+
 // One bitmap pixel: rgb and lum (0..255) for formats the firmware uses; false for an unknown format.
 static inline bool bitmapTexel(uint8_t format, const uint8_t* row, int sx, uint32_t& rgb, int& lum)
 {

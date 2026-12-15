@@ -19,6 +19,7 @@ class FileSystemImpl final : public FileSystem
 
     bool isSdCardInserted() override;
     void setMountEventCallback(CardStateChangeCallback funct) override;
+    bool remount() override;
 
     bool exists(const char* path) override;
     bool rename(const char* oldPath, const char* newPath) override;
@@ -62,10 +63,7 @@ class FileSystemImpl final : public FileSystem
                         char** list,
                         uint8_t list_length,
                         uint16_t max_used_memory,
-                        enListFileFilter filter = enListFileFilter_all,
-                        uint16_t skip_count = 0,
-                        uint16_t max_files_in_subdir = 0,
-                        enListFileFilter folderSizeFilter = enListFileFilter_all) override;
+                        enListFileFilter filter = enListFileFilter_all) override;
 
     void listDirContents(const char* dirPath,
                          DirContentType contentType,

@@ -27,9 +27,9 @@ class NullDisplayDriver final : public DisplayDriver
     void readBackDataRAMG(uint8_t* imgData, uint32_t dataSize, uint32_t) override;
     uint8_t sendString(const char* string, uint32_t length) override;
     void writeDataToCMD(const uint8_t*, uint32_t) override {}
-    void initStreamDma(uint16_t, uint16_t, uint16_t, uint8_t*, uint32_t) override {}
-    bool updateStreamDma(bool) override { return true; } // same as IMX with no stream initialised
-    void stopStreamDma() override {}
+    void writeDisplayList(uint32_t, const uint32_t*, uint32_t) override {}
+    void swapDisplayList() override {}
+    bool isDisplayListSwapPending() override { return false; }
 };
 
 #endif

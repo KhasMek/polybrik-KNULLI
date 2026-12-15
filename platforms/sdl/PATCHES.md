@@ -341,3 +341,25 @@ No `core/` file was edited for these. Both are handled in `platforms/sdl/CMakeLi
 - Found with: a scan for a `return` between a disable and its enable over `tracker-ce/core` (these two were the only hits; `cFileManager::stopAudioEngine` / `startAudioEngine` hold the lock across a project load by design).
 - Test: `audio_test` `testNoteOffReleasesAudioLock` (a note-off with the pass flag set, then `try_lock` from a second thread). End to end on the desktop build with the reporter's projects: open "therapeutic shock" (one instrument, volume envelope off), Play, Stop, open another project, Play, quit. Before: audio ends at the Stop and the quit hangs. After: audio runs to the end, exit code 0.
 - Guard: `#ifdef PLATFORM_SDL` around both insertions. For upstream the guard goes away; the same lines are correct on the stock firmware.
+
+## Firmware 1.1.0 merge (branch 1.1.0-dev, work in progress)
+
+`tracker-ce/` is now upstream `v1.1.0` (`73c63ff`) merged with the patches above. Entries above that name code upstream removed (the credits window, the image viewer, the old synth patch browser, control snapshots in RAM_G, the menu group counts) no longer apply and still need pruning. Patch 46's `envelopeNoteOff` half is upstream now; the `AudioConnection::disconnect` half remains.
+
+### patch 47, SamplePtr in new upstream code
+- FileManager/fileManagerInstrument.cpp, FileManager/fileTransfer.cpp: two new `reinterpret_cast`s of `sample.address` do not compile against `SamplePtr` (patch 8). Under `PLATFORM_SDL` they use its explicit `uint8_t*` conversion.
+
+### patch 48, desktop build fixes
+- interface/sampleImporter/sampleImporter.h: `#include <optional>` under `PLATFORM_SDL` (GCC 12 does not get it from the other headers).
+- interface/sampleImporter/fSampleImport.cpp: the two static asserts on the explorer scratch sizes hold only with 4-byte pointers; skipped under `PLATFORM_SDL` on a 64-bit build.
+
+### patch 49, null text in a text box
+- libs/NewDisplay/textBox.cpp: `cTextBox::update()` calls `strlen(text)`. Since the display rewrite every queued control is built, including a text box whose text was never set. The device reads address 0; the port crashed on opening Config. Under `PLATFORM_SDL` a null text is treated as empty.
+
+### Platform side of the display rewrite (no core patch)
+- `DisplayDriver` lost the stream methods and gained `writeDisplayList`, `swapDisplayList` and `isDisplayListSwapPending`. `EveEmu` now keeps the chip's two display lists and exchanges them on a swap: the firmware sends only the words that differ from what the writable list held two frames earlier.
+- The firmware expands gradients itself into passes over the chip's ROM ramp bitmap. The canvas has no destination alpha, so `EveEmu::rasterise` recognises that word sequence and draws it with `Canvas::ramp`.
+- The firmware reads ROM font metrics from the chip (`0x2FFFFC`). `EveEmu::romRead` serves a table built from the uploaded font nearest in size.
+- `FileSystem::createFilesList` lost three parameters and `enListFileFilter_game` is gone; `remount()` is new.
+- The image viewer page is now the info viewer (`PageId.cpp`, `Legend.cpp`).
+
