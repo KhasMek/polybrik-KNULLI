@@ -4,6 +4,13 @@ PolyBrik runs the Polyend Tracker firmware on the **TrimUI Brick** and **TrimUI 
 
 The firmware itself is unchanged in spirit: the pages, the pattern editor, the synths and the file formats are Polyend's. PolyBrik adds what a handheld without the Tracker's keyboard needs: a key map for the Brick's buttons, an on-screen action list for the eight screen keys the Mini has under its display, a legend strip that shows what every button does, and a display and audio layer for Linux.
 
+<p align="center">
+  <img src="platforms/sdl/knulli/screenshots/brick-pattern.png" width="48%" alt="The Pattern page on the Brick's screen under KNULLI, with the button legend below it">
+  <img src="platforms/sdl/knulli/screenshots/brick-synth.png" width="48%" alt="The Synth Parameters page with the list of synth engines open">
+</p>
+
+PolyBrik on a TrimUI Brick running KNULLI. The bottom rows of the screen show what each button does on the current page.
+
 PolyBrik is a community project. It is **not affiliated with, endorsed by or supported by Polyend** or by TrimUI.
 
 ## Contents
@@ -298,6 +305,14 @@ The firmware draws for a 5 inch panel, and the Brick shows that picture on 3.2 i
 - **Smoothed scaling.** The stretch from 800x480 to the screen averages pixels, so font strokes come out even. An empty file `nearest-scale` in `saves/polybrik` restores the plain stretch.
 - **Bold fonts.** The port starts with "Brick Hack Big" and also ships Brick Hack, Brick JetBrains and Brick JetBrains Big. The Big ones draw one pixel larger in the same cells and clip a letter off a few long labels.
 - **Catppuccin themes.** Latte, Frappe, Macchiato and Mocha.
+
+| The firmware's font | Brick Hack Big |
+|---|---|
+| ![The Pattern page in the firmware's own font](platforms/sdl/knulli/screenshots/font-original.png) | ![The Pattern page in Brick Hack Big](platforms/sdl/knulli/screenshots/font-brick-hack-big.png) |
+
+![The Pattern page in Catppuccin Latte, Frappe, Macchiato and Mocha](platforms/sdl/knulli/screenshots/catppuccin.png)
+
+Catppuccin Latte, Frappe, Macchiato and Mocha.
 
 Pick a font or theme in Config, General, "Display font" or "Display theme": open the list, choose, and press **B**.
 
